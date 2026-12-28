@@ -62,11 +62,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <Link href="/" className="flex shrink-0 items-center gap-2.5">
             <img
               src="/icon/app_icon.png"
-              alt="DeckLearn"
+              alt="DeckStep"
               className="h-9 w-9 rounded-xl shadow-xs"
             />
             <span className="text-lg font-extrabold tracking-tight">
-              DeckLearn
+              DeckStep
             </span>
           </Link>
 
@@ -131,11 +131,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <Link href="/" className="inline-flex items-center gap-2.5">
                 <img
                   src="/icon/app_icon.png"
-                  alt="DeckLearn"
+                  alt="DeckStep"
                   className="h-9 w-9 rounded-xl shadow-2xs"
                 />
                 <span className="text-lg font-extrabold tracking-tight">
-                  DeckLearn
+                  DeckStep
                 </span>
               </Link>
               <p className="max-w-sm text-sm leading-relaxed text-[var(--muted)]">
@@ -275,7 +275,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <div className="border-t border-[var(--border)]">
             <div className="flex w-full flex-wrap items-center justify-between gap-2 px-5 py-3.5 text-xs text-[var(--muted)] sm:px-8 lg:px-12 xl:px-16">
               <span>
-                © {new Date().getFullYear()} DeckLearn. All rights reserved.
+                © {new Date().getFullYear()} DeckStep. All rights reserved.
               </span>
               <span>German A1 – C2</span>
             </div>

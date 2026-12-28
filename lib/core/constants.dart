@@ -1,4 +1,4 @@
-const String kAppName = 'DeckLearn';
+const String kAppName = 'DeckStep';
 
 const String kFontFamilyLatin = 'Lexend';
 

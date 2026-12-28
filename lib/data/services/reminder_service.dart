@@ -95,7 +95,7 @@ class LocalReminderService implements ReminderService {
     await _plugin.zonedSchedule(
       id: _reminderNotificationId,
       title: 'Time to study!',
-      body: 'Your daily flashcards are ready in DeckLearn.',
+      body: 'Your daily flashcards are ready in DeckStep.',
       scheduledDate: scheduled,
       notificationDetails: details,
       androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,

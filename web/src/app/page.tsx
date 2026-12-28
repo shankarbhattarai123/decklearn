@@ -177,13 +177,13 @@ export default function HomePage() {
           <div className="flex items-center gap-2.5">
             <img
               src="/icon/app_icon.png"
-              alt="DeckLearn"
+              alt="DeckStep"
               className="h-10 w-10 rounded-xl shadow-xs"
             />
             <div>
               <div className="flex items-center gap-2">
                 <h1 className="text-xl font-extrabold tracking-tight">
-                  DeckLearn
+                  DeckStep
                 </h1>
                 <span
                   className="rounded-full px-2 py-0.5 text-[10px] font-extrabold text-white"

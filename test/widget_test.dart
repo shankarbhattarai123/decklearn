@@ -67,7 +67,7 @@ void main() {
     await tester.pumpWidget(_buildTestApp(db));
     await tester.pumpAndSettle();
 
-    expect(find.text('DeckLearn'), findsOneWidget);
+    expect(find.text('DeckStep'), findsOneWidget);
     expect(find.byKey(const Key('bottom_nav_bar')), findsOneWidget);
 
     await tester.tap(find.text('Course'));
