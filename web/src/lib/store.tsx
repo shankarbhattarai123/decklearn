@@ -18,7 +18,7 @@ function todayKey(): string {
 function defaultState(): PersistedAppState {
   return {
     level: "A1",
-    theme: "system",
+    theme: "light",
     voiceSpeed: 1.0,
     autoPlayAudio: false,
     dailyNewLimit: 20,
