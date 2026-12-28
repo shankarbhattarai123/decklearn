@@ -20,6 +20,12 @@ export const metadata: Metadata = {
   title: "DeckLearn — Master German A1 to C2",
   description:
     "Interactive German A1–C2 vocabulary, 69 structured grammar chapters, smart spaced-repetition flashcards, 6-option quizzes, mini-games, and clear German audio.",
+  manifest: "/manifest.json",
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "default",
+    title: "DeckLearn",
+  },
   icons: {
     icon: "/icon/app_icon.png",
     apple: "/icon/app_icon.png",

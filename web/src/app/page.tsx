@@ -2,7 +2,20 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Check, RefreshCw, Volume2, X } from "lucide-react";
+import {
+  ArrowRight,
+  BookOpen,
+  Check,
+  CheckCircle2,
+  Flame,
+  Gamepad2,
+  HelpCircle,
+  Library,
+  RefreshCw,
+  Volume2,
+  X,
+  Zap,
+} from "lucide-react";
 import { playQuizSfx, speakGerman } from "@/lib/audio";
 import {
   CEFR_LEVELS,
@@ -135,8 +148,255 @@ export default function HomePage() {
 
   const returning = state.xp > 0 || state.today.reviews > 0;
 
+  const mobileQuests = [
+    {
+      label: "Review 10 flashcards",
+      current: Math.min(state.today.reviews, 10),
+      target: 10,
+    },
+    {
+      label: "Complete 1 quiz",
+      current: Math.min(state.today.quizzes, 1),
+      target: 1,
+    },
+    {
+      label: "Play 1 mini-game",
+      current: Math.min(state.today.games, 1),
+      target: 1,
+    },
+  ];
+
+  const mobileTileColors = ["#2D6E52", "#F7B93E", "#EA4E3D", "#7A63C9"];
+
   return (
     <div className="w-full">
+      {/* ═════════════ MOBILE APP VIEW (< lg) — Matches Flutter HomeScreen 1:1 ═════════════ */}
+      <div className="space-y-5 px-4 pt-5 pb-4 lg:hidden">
+        {/* Mobile Header */}
+        <header className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5">
+            <img
+              src="/icon/app_icon.png"
+              alt="DeckLearn"
+              className="h-10 w-10 rounded-xl shadow-xs"
+            />
+            <div>
+              <div className="flex items-center gap-2">
+                <h1 className="text-xl font-extrabold tracking-tight">
+                  DeckLearn
+                </h1>
+                <span
+                  className="rounded-full px-2 py-0.5 text-[10px] font-extrabold text-white"
+                  style={{
+                    backgroundColor: spec.accent,
+                    color: spec.accent === "#F7B93E" ? "#0E0E10" : "#FFFFFF",
+                  }}
+                >
+                  {spec.code}
+                </span>
+              </div>
+              <p className="text-[11px] font-medium text-[var(--muted)]">
+                {spec.deckName}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-1.5">
+            <span className="inline-flex items-center gap-1 rounded-full border border-[var(--border)] bg-[var(--card-surface)] px-2.5 py-1 text-xs font-extrabold">
+              <Flame size={13} className="text-[#EA4E3D]" />
+              {state.streakDays}d
+            </span>
+            <span className="inline-flex items-center gap-1 rounded-full border border-[var(--border)] bg-[var(--card-surface)] px-2.5 py-1 text-xs font-extrabold">
+              <Zap size={13} className="text-[#7A63C9]" />
+              {state.xp}
+            </span>
+          </div>
+        </header>
+
+        {/* Mobile Purple Hero Study Card */}
+        <section className="rounded-[26px] bg-[#7A63C9] p-5 text-white shadow-lg shadow-[#7A63C9]/25">
+          <p className="text-xs font-bold text-white/80">
+            Today · {spec.deckName}
+          </p>
+          <h2 className="mt-1.5 text-2xl font-extrabold">
+            {loading ? "Loading queue..." : `${queue.queue.length} cards ready`}
+          </h2>
+          <p className="mt-0.5 text-xs text-white/85">
+            {queue.due.length} due for review · {queue.fresh.length} new today
+          </p>
+          <div className="mt-4 flex flex-wrap gap-2">
+            <Link
+              href="/study"
+              className="inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-2.5 text-xs font-extrabold text-[#0E0E10] shadow-sm"
+            >
+              Start Flashcards <ArrowRight size={14} />
+            </Link>
+            <Link
+              href="/quiz"
+              className="inline-flex items-center gap-1.5 rounded-full bg-white/18 px-3.5 py-2.5 text-xs font-bold text-white"
+            >
+              <HelpCircle size={14} /> Quiz
+            </Link>
+          </div>
+        </section>
+
+        {/* Mobile Categories Horizontal Carousel */}
+        <section className="space-y-2.5">
+          <div className="flex items-center justify-between">
+            <h2 className="text-base font-extrabold">Categories</h2>
+            <Link
+              href="/course"
+              className="text-xs font-bold text-[#7A63C9]"
+            >
+              See all →
+            </Link>
+          </div>
+
+          {loading || !deck ? (
+            <CardListShimmer count={2} />
+          ) : (
+            <div className="no-scrollbar -mx-4 flex gap-3 overflow-x-auto px-4 pb-1">
+              {deck.topics.slice(0, 8).map((topic, idx) => {
+                const count = topic.sections.reduce(
+                  (acc, s) => acc + s.items.length,
+                  0,
+                );
+                const bg = mobileTileColors[idx % mobileTileColors.length];
+                const isYellow = bg === "#F7B93E";
+                return (
+                  <Link
+                    key={idx}
+                    href={`/course/${idx}`}
+                    className="flex w-40 shrink-0 flex-col justify-between rounded-[22px] p-4 shadow-sm"
+                    style={{
+                      backgroundColor: bg,
+                      color: isYellow ? "#0E0E10" : "#FFFFFF",
+                    }}
+                  >
+                    <span
+                      className="inline-flex h-7 w-7 items-center justify-center rounded-lg text-xs font-extrabold"
+                      style={{
+                        backgroundColor: isYellow
+                          ? "rgba(14,14,16,0.12)"
+                          : "rgba(255,255,255,0.22)",
+                      }}
+                    >
+                      {idx + 1}
+                    </span>
+                    <div className="mt-4">
+                      <h3 className="line-clamp-2 text-sm font-extrabold leading-snug">
+                        {topic.title}
+                      </h3>
+                      <p className="mt-1 text-[11px] opacity-80">
+                        {count} items
+                      </p>
+                    </div>
+                  </Link>
+                );
+              })}
+            </div>
+          )}
+        </section>
+
+        {/* Mobile Quick Practice Grid */}
+        <section className="grid grid-cols-2 gap-3">
+          <Link
+            href="/games"
+            className="rounded-2xl border border-[var(--border)] bg-[var(--card-surface)] p-4"
+          >
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#EA4E3D]/15 text-[#EA4E3D]">
+              <Gamepad2 size={19} />
+            </div>
+            <p className="mt-2.5 text-sm font-extrabold">Mini-Games</p>
+            <p className="text-[11px] text-[var(--muted)]">
+              Play &amp; build fluency
+            </p>
+          </Link>
+
+          <Link
+            href="/grammar"
+            className="rounded-2xl border border-[var(--border)] bg-[var(--card-surface)] p-4"
+          >
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#F7B93E]/20 text-[#9B6B08] dark:text-[#E5A932]">
+              <Library size={19} />
+            </div>
+            <p className="mt-2.5 text-sm font-extrabold">
+              {spec.code} Grammar
+            </p>
+            <p className="text-[11px] text-[var(--muted)]">
+              Rules &amp; quizzes
+            </p>
+          </Link>
+
+          <Link
+            href="/course"
+            className="rounded-2xl border border-[var(--border)] bg-[var(--card-surface)] p-4"
+          >
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#2D6E52]/15 text-[#2D6E52]">
+              <BookOpen size={19} />
+            </div>
+            <p className="mt-2.5 text-sm font-extrabold">All Topics</p>
+            <p className="text-[11px] text-[var(--muted)]">
+              {items.length.toLocaleString()} items
+            </p>
+          </Link>
+
+          <Link
+            href="/quiz"
+            className="rounded-2xl border border-[var(--border)] bg-[var(--card-surface)] p-4"
+          >
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#7A63C9]/15 text-[#7A63C9]">
+              <HelpCircle size={19} />
+            </div>
+            <p className="mt-2.5 text-sm font-extrabold">6-Option Quiz</p>
+            <p className="text-[11px] text-[var(--muted)]">
+              Words &amp; sentences
+            </p>
+          </Link>
+        </section>
+
+        {/* Mobile Daily Quests */}
+        <section className="rounded-2xl border border-[var(--border)] bg-[var(--card-surface)] p-4 space-y-3">
+          <div className="flex items-center justify-between">
+            <h2 className="text-sm font-extrabold">Daily Quests</h2>
+            <VisitorCounter />
+          </div>
+          {mobileQuests.map((q) => {
+            const done = q.current >= q.target;
+            const pct = Math.round((q.current / q.target) * 100);
+            return (
+              <div key={q.label} className="space-y-1">
+                <div className="flex items-center justify-between text-xs font-semibold">
+                  <span className="flex items-center gap-1.5">
+                    <CheckCircle2
+                      size={14}
+                      className={
+                        done ? "text-[#2D6E52]" : "text-[var(--muted)]/45"
+                      }
+                    />
+                    {q.label}
+                  </span>
+                  <span className="text-[var(--muted)]">
+                    {q.current}/{q.target}
+                  </span>
+                </div>
+                <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--border)]">
+                  <div
+                    className="h-full rounded-full transition-all"
+                    style={{
+                      width: `${pct}%`,
+                      backgroundColor: done ? "#2D6E52" : "#7A63C9",
+                    }}
+                  />
+                </div>
+              </div>
+            );
+          })}
+        </section>
+      </div>
+
+      {/* ═════════════ DESKTOP WEBSITE VIEW (lg+) ═════════════ */}
+      <div className="hidden lg:block">
       {/* ───────────── HERO ───────────── */}
       <section className={`${PAD} pt-8 pb-6 lg:pt-10 lg:pb-8`}>
         <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12">
@@ -517,6 +777,7 @@ export default function HomePage() {
           </Link>
         </div>
       </section>
+      </div>
     </div>
   );
 }

@@ -1,0 +1,17 @@
+{
+  "name": "DeckLearn — German A1–C2",
+  "short_name": "DeckLearn",
+  "description": "Master German from A1 to C2 with curated vocabulary, grammar, flashcards, quizzes, and native audio.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F5F1E9",
+  "theme_color": "#7A63C9",
+  "icons": [
+    {
+      "src": "/icon/app_icon.png",
+      "sizes": "1024x1024",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
