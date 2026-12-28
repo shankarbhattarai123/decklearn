@@ -4,7 +4,7 @@ import React, { useEffect, useState } from "react";
 import { Users } from "lucide-react";
 
 const DEVICE_ID_KEY = "decklearn_device_id_v1";
-const REGISTERED_KEY = "decklearn_device_registered_v1";
+const REGISTERED_KEY = "deckstep_device_registered_v2";
 
 function getOrCreateDeviceId(): string {
   let id = window.localStorage.getItem(DEVICE_ID_KEY);
@@ -41,11 +41,14 @@ export function VisitorCounter() {
               },
         );
         if (!res.ok) return;
-        const data = (await res.json()) as { count: number };
-        if (!alreadyRegistered) {
+        const data = (await res.json()) as {
+          count: number;
+          persisted?: boolean;
+        };
+        if (!alreadyRegistered && data.persisted) {
           window.localStorage.setItem(REGISTERED_KEY, "1");
         }
-        if (active && typeof data.count === "number") {
+        if (active && typeof data.count === "number" && data.count > 0) {
           setCount(data.count);
         }
       } catch {
