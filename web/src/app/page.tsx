@@ -30,7 +30,8 @@ import type { DeckData, VocabItem } from "@/lib/types";
 import { AudioButton } from "@/components/AudioButton";
 import { CardListShimmer } from "@/components/Shimmer";
 import { VisitorCounter } from "@/components/VisitorCounter";
-import { AnimatedIllustration } from "@/components/AnimatedIllustration";
+import { AnimatedHeroScene } from "@/components/AnimatedHeroScene";
+import { AnimatedCafeScene } from "@/components/AnimatedCafeScene";
 
 const PAD = "px-5 sm:px-8 lg:px-12 xl:px-16";
 
@@ -465,11 +466,7 @@ export default function HomePage() {
           </div>
 
           <div className="lg:col-span-6">
-            <AnimatedIllustration
-              src="/images/hero-study.png"
-              variant="hero"
-              onTapAccent={() => say("Hallo")}
-            />
+            <AnimatedHeroScene onTapAudio={() => say("Hallo")} />
           </div>
         </div>
       </section>
@@ -639,10 +636,7 @@ export default function HomePage() {
           </div>
 
           <div className="lg:col-span-6">
-            <AnimatedIllustration
-              src="/images/german-culture.png"
-              variant="culture"
-            />
+            <AnimatedCafeScene />
           </div>
         </div>
       </section>

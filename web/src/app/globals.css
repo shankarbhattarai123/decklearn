@@ -113,9 +113,201 @@ body {
   .animate-illust-sway,
   .animate-badge-bob,
   .animate-leaf-drift,
-  .animate-eq-bar {
+  .animate-eq-bar,
+  .anim-head-bob,
+  .anim-blink,
+  .anim-type-l,
+  .anim-type-r,
+  .anim-steam-1,
+  .anim-steam-2,
+  .anim-steam-3,
+  .anim-card-1,
+  .anim-card-2,
+  .anim-card-3,
+  .anim-plant-sway,
+  .anim-tree-sway,
+  .anim-cloud,
+  .anim-note-1,
+  .anim-note-2,
+  .anim-wave-ring,
+  .anim-page-flutter {
     animation: none !important;
   }
+}
+
+/* ── Real Character & Scene SVG Animations ── */
+@keyframes head-bob {
+  0%, 100% { transform: rotate(0deg) translateY(0px); }
+  25% { transform: rotate(2.4deg) translateY(1.5px); }
+  55% { transform: rotate(-1.5deg) translateY(-1px); }
+  80% { transform: rotate(1.6deg) translateY(1px); }
+}
+
+@keyframes eye-blink {
+  0%, 44%, 48%, 92%, 96%, 100% { transform: scaleY(1); }
+  46%, 94% { transform: scaleY(0.08); }
+}
+
+@keyframes type-left {
+  0%, 100% { transform: translateY(0px) rotate(0deg); }
+  20% { transform: translateY(-4px) rotate(-3deg); }
+  40% { transform: translateY(1px) rotate(1deg); }
+  65% { transform: translateY(-3px) rotate(-2deg); }
+  85% { transform: translateY(0.5px) rotate(0deg); }
+}
+
+@keyframes type-right {
+  0%, 100% { transform: translateY(1px) rotate(0deg); }
+  15% { transform: translateY(-3.5px) rotate(3deg); }
+  35% { transform: translateY(1px) rotate(-1deg); }
+  55% { transform: translateY(-4.5px) rotate(2.5deg); }
+  75% { transform: translateY(0px) rotate(0deg); }
+}
+
+@keyframes steam-rise {
+  0% { transform: translateY(6px) scaleX(0.9); opacity: 0; }
+  25% { opacity: 0.7; }
+  75% { opacity: 0.45; }
+  100% { transform: translateY(-22px) scaleX(1.15); opacity: 0; }
+}
+
+@keyframes card-float-1 {
+  0%, 100% { transform: translateY(0px) rotate(-6deg); }
+  50% { transform: translateY(-11px) rotate(-2deg); }
+}
+
+@keyframes card-float-2 {
+  0%, 100% { transform: translateY(0px) rotate(4deg); }
+  50% { transform: translateY(-14px) rotate(7.5deg); }
+}
+
+@keyframes card-float-3 {
+  0%, 100% { transform: translateY(0px) rotate(11deg); }
+  50% { transform: translateY(-9px) rotate(7deg); }
+}
+
+@keyframes plant-sway {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(3.2deg); }
+}
+
+@keyframes tree-sway {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(1.8deg); }
+}
+
+@keyframes cloud-drift {
+  0%, 100% { transform: translateX(0px); }
+  50% { transform: translateX(18px); }
+}
+
+@keyframes note-bounce {
+  0%, 100% { transform: translateY(0px) rotate(0deg); }
+  50% { transform: translateY(-6px) rotate(-8deg); }
+}
+
+@keyframes wave-ring {
+  0% { transform: scale(0.85); opacity: 0.85; }
+  100% { transform: scale(1.28); opacity: 0; }
+}
+
+@keyframes page-flutter {
+  0%, 100% { transform: scaleX(1) skewY(0deg); }
+  50% { transform: scaleX(0.94) skewY(-2deg); }
+}
+
+.anim-head-bob {
+  animation: head-bob 3.6s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: 50% 85%;
+}
+
+.anim-blink {
+  animation: eye-blink 4.8s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.anim-type-l {
+  animation: type-left 1.35s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: 15% 50%;
+}
+
+.anim-type-r {
+  animation: type-right 1.2s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: 15% 50%;
+}
+
+.anim-steam-1 {
+  animation: steam-rise 2.8s ease-out infinite;
+}
+
+.anim-steam-2 {
+  animation: steam-rise 2.8s ease-out 0.9s infinite;
+}
+
+.anim-steam-3 {
+  animation: steam-rise 2.8s ease-out 1.8s infinite;
+}
+
+.anim-card-1 {
+  animation: card-float-1 4.6s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.anim-card-2 {
+  animation: card-float-2 5.2s ease-in-out 0.7s infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.anim-card-3 {
+  animation: card-float-3 4.3s ease-in-out 1.3s infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.anim-plant-sway {
+  animation: plant-sway 4.8s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: 50% 95%;
+}
+
+.anim-tree-sway {
+  animation: tree-sway 5.6s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+
+.anim-cloud {
+  animation: cloud-drift 11s ease-in-out infinite;
+}
+
+.anim-note-1 {
+  animation: note-bounce 2.2s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.anim-note-2 {
+  animation: note-bounce 2.2s ease-in-out 0.65s infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.anim-wave-ring {
+  animation: wave-ring 2.1s ease-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.anim-page-flutter {
+  animation: page-flutter 3.8s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: left bottom;
 }
 
 /* Smooth editorial illustration animations */
