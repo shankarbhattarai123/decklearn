@@ -108,7 +108,96 @@ body {
   animation-play-state: paused;
 }
 @media (prefers-reduced-motion: reduce) {
-  .animate-marquee {
-    animation: none;
+  .animate-marquee,
+  .animate-illust-float,
+  .animate-illust-sway,
+  .animate-badge-bob,
+  .animate-leaf-drift,
+  .animate-eq-bar {
+    animation: none !important;
   }
+}
+
+/* Smooth editorial illustration animations */
+@keyframes illust-float {
+  0%,
+  100% {
+    transform: translateY(0px) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-9px) rotate(0.55deg);
+  }
+}
+
+@keyframes illust-sway {
+  0%,
+  100% {
+    transform: translateY(0px) translateX(0px) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-7px) translateX(3px) rotate(-0.45deg);
+  }
+}
+
+@keyframes badge-bob {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+@keyframes leaf-drift {
+  0% {
+    transform: translate(0px, -10px) rotate(0deg);
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.85;
+  }
+  80% {
+    opacity: 0.75;
+  }
+  100% {
+    transform: translate(-26px, 52px) rotate(130deg);
+    opacity: 0;
+  }
+}
+
+@keyframes eq-bar {
+  0%,
+  100% {
+    transform: scaleY(0.35);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+.animate-illust-float {
+  animation: illust-float 6s ease-in-out infinite;
+  will-change: transform;
+}
+
+.animate-illust-sway {
+  animation: illust-sway 7.2s ease-in-out infinite;
+  will-change: transform;
+}
+
+.animate-badge-bob {
+  animation: badge-bob 4.4s ease-in-out infinite;
+  will-change: transform;
+}
+
+.animate-leaf-drift {
+  animation: leaf-drift 7s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.animate-eq-bar {
+  animation: eq-bar 1.3s ease-in-out infinite;
+  transform-origin: bottom;
+  will-change: transform;
 }
