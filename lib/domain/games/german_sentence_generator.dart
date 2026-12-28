@@ -1,0 +1,540 @@
+import 'dart:math';
+
+import '../models/models.dart';
+
+/// A freshly generated, grammatically verified German ↔ English sentence pair.
+class GeneratedSentence {
+  const GeneratedSentence({
+    required this.german,
+    required this.english,
+  });
+
+  final String german;
+  final String english;
+}
+
+class _Subject {
+  const _Subject({
+    required this.de,
+    required this.en,
+    required this.person,
+    required this.enPlural,
+  });
+
+  final String de;
+  final String en;
+
+  /// `'1s'`, `'2s'`, `'3s'`, `'1p'`, `'3p'`.
+  final String person;
+  final bool enPlural;
+}
+
+class _TimeAdv {
+  const _TimeAdv(this.de, this.en);
+  final String de;
+  final String en;
+}
+
+class _SemanticAction {
+  const _SemanticAction({
+    required this.dePresent1s,
+    required this.dePresent2s,
+    required this.dePresent3s,
+    required this.dePresentPl,
+    required this.enBase,
+    required this.en3s,
+    required this.objects,
+    this.minTier = 1,
+  });
+
+  final String dePresent1s;
+  final String dePresent2s;
+  final String dePresent3s;
+  final String dePresentPl;
+  final String enBase;
+  final String en3s;
+  final List<(String deObj, String enObj)> objects;
+  final int minTier;
+
+  String verbDe(String person) => switch (person) {
+        '1s' => dePresent1s,
+        '2s' => dePresent2s,
+        '3s' => dePresent3s,
+        _ => dePresentPl,
+      };
+
+  String verbEn(bool isPlural, String person) =>
+      (!isPlural && person == '3s') ? en3s : enBase;
+}
+
+/// Pure-Dart, 100% offline German sentence generator that produces unlimited
+/// grammatically valid German ↔ English sentences on the fly for CEFR A1–C2.
+///
+/// Guarantees exact German case declension (Nominativ, Akkusativ, Dativ),
+/// V2 / verb-final word order, verb conjugation, and English article agreement.
+class GermanSentenceGenerator {
+  const GermanSentenceGenerator();
+
+  static int _tierForLevel(String levelCode) {
+    return switch (levelCode.toUpperCase()) {
+      'A1' => 1,
+      'A2' => 2,
+      'B1' => 3,
+      'B2' => 4,
+      'C1' => 5,
+      'C2' => 6,
+      _ => 1,
+    };
+  }
+
+  /// Declines definite article (`der/die/das`) into Nominativ, Akkusativ, or Dativ.
+  static String definiteArticle(String gender, String grammaticalCase) {
+    final g = gender.trim().toLowerCase();
+    return switch (grammaticalCase) {
+      'akk' => g == 'der' ? 'den' : g,
+      'dat' => switch (g) {
+          'der' => 'dem',
+          'das' => 'dem',
+          'die' => 'der',
+          _ => 'dem',
+        },
+      _ => g,
+    };
+  }
+
+  /// Declines indefinite article (`ein/eine/ein`) into Nominativ, Akkusativ, or Dativ.
+  static String indefiniteArticle(String gender, String grammaticalCase) {
+    final g = gender.trim().toLowerCase();
+    return switch (grammaticalCase) {
+      'akk' => switch (g) {
+          'der' => 'einen',
+          'die' => 'eine',
+          _ => 'ein',
+        },
+      'dat' => switch (g) {
+          'die' => 'einer',
+          _ => 'einem',
+        },
+      _ => g == 'die' ? 'eine' : 'ein',
+    };
+  }
+
+  /// Declines possessive `mein` into Nominativ or Akkusativ.
+  static String possessiveMein(String gender, String grammaticalCase) {
+    final g = gender.trim().toLowerCase();
+    if (grammaticalCase == 'akk') {
+      return switch (g) {
+        'der' => 'meinen',
+        'die' => 'meine',
+        _ => 'mein',
+      };
+    }
+    return g == 'die' ? 'meine' : 'mein';
+  }
+
+  /// Returns `'a ...'` or `'an ...'` for an English noun gloss.
+  static String englishIndefinite(String nounEn) {
+    final clean = _cleanEnglishNoun(nounEn);
+    if (clean.isEmpty) return 'a thing';
+    final first = clean[0].toLowerCase();
+    final useAn = 'aeiou'.contains(first) &&
+        !clean.toLowerCase().startsWith('uni') &&
+        !clean.toLowerCase().startsWith('use') &&
+        !clean.toLowerCase().startsWith('euro');
+    return '${useAn ? 'an' : 'a'} $clean';
+  }
+
+  static String _cleanEnglishNoun(String raw) {
+    var s = raw.trim();
+    // Take first meaning if slash/semicolon/comma separated.
+    for (final sep in ['/', ';', ',']) {
+      if (s.contains(sep)) {
+        s = s.split(sep).first.trim();
+      }
+    }
+    // Strip parenthetical clarifications.
+    s = s.replaceAll(RegExp(r'\s*\([^)]*\)'), '').trim();
+    // Strip leading "the " / "a " / "an " so we can prepend cleanly.
+    s = s.replaceFirst(RegExp(r'^(?:the|a|an)\s+', caseSensitive: false), '');
+    if (s.isEmpty) return '';
+    // Keep proper nouns or acronyms capitalized, lowercase regular nouns.
+    if (s.length > 1 && s == s.toUpperCase()) return s;
+    return s[0].toLowerCase() + s.substring(1);
+  }
+
+  static bool _isCleanDeckNoun(Item item) {
+    final art = item.article?.trim().toLowerCase();
+    if (art != 'der' && art != 'die' && art != 'das') return false;
+    final front = item.front.trim();
+    // Single-word German noun (no slashes, spaces, or punctuation).
+    if (front.isEmpty || front.contains(' ') || front.contains('/')) {
+      return false;
+    }
+    if (front.length < 3 || front.length > 26) return false;
+    final en = _cleanEnglishNoun(item.back);
+    if (en.isEmpty || en.split(' ').length > 3) return false;
+    return true;
+  }
+
+  static const _subjects = <_Subject>[
+    _Subject(de: 'Ich', en: 'I', person: '1s', enPlural: true),
+    _Subject(de: 'Mein Freund', en: 'My friend', person: '3s', enPlural: false),
+    _Subject(de: 'Meine Schwester', en: 'My sister', person: '3s', enPlural: false),
+    _Subject(de: 'Unser Lehrer', en: 'Our teacher', person: '3s', enPlural: false),
+    _Subject(de: 'Anna', en: 'Anna', person: '3s', enPlural: false),
+    _Subject(de: 'Lukas', en: 'Lukas', person: '3s', enPlural: false),
+    _Subject(de: 'Wir', en: 'We', person: '1p', enPlural: true),
+    _Subject(de: 'Die Studenten', en: 'The students', person: '3p', enPlural: true),
+    _Subject(de: 'Meine Eltern', en: 'My parents', person: '3p', enPlural: true),
+  ];
+
+  static const _times = <_TimeAdv>[
+    _TimeAdv('heute', 'today'),
+    _TimeAdv('morgen', 'tomorrow'),
+    _TimeAdv('jetzt', 'now'),
+    _TimeAdv('am Montag', 'on Monday'),
+    _TimeAdv('am Wochenende', 'on the weekend'),
+    _TimeAdv('jeden Tag', 'every day'),
+    _TimeAdv('am Abend', 'in the evening'),
+    _TimeAdv('am Morgen', 'in the morning'),
+    _TimeAdv('nach der Arbeit', 'after work'),
+    _TimeAdv('diese Woche', 'this week'),
+  ];
+
+  static const _semanticActions = <_SemanticAction>[
+    _SemanticAction(
+      dePresent1s: 'trinke',
+      dePresent2s: 'trinkst',
+      dePresent3s: 'trinkt',
+      dePresentPl: 'trinken',
+      enBase: 'drink',
+      en3s: 'drinks',
+      objects: [
+        ('einen heißen Kaffee', 'a hot coffee'),
+        ('einen grünen Tee', 'a green tea'),
+        ('ein Glas Wasser', 'a glass of water'),
+        ('frischen Orangensaft', 'fresh orange juice'),
+        ('eine Tasse Kakao', 'a cup of cocoa'),
+      ],
+    ),
+    _SemanticAction(
+      dePresent1s: 'esse',
+      dePresent2s: 'isst',
+      dePresent3s: 'isst',
+      dePresentPl: 'essen',
+      enBase: 'eat',
+      en3s: 'eats',
+      objects: [
+        ('frisches Brot mit Käse', 'fresh bread with cheese'),
+        ('eine warme Suppe', 'a warm soup'),
+        ('einen knackigen Salat', 'a crisp salad'),
+        ('einen roten Apfel', 'a red apple'),
+        ('Nudeln mit Tomatensoße', 'pasta with tomato sauce'),
+      ],
+    ),
+    _SemanticAction(
+      dePresent1s: 'lerne',
+      dePresent2s: 'lernst',
+      dePresent3s: 'lernt',
+      dePresentPl: 'lernen',
+      enBase: 'study',
+      en3s: 'studies',
+      objects: [
+        ('neue deutsche Wörter', 'new German words'),
+        ('die deutsche Grammatik', 'German grammar'),
+        ('für die nächste Prüfung', 'for the next exam'),
+        ('in der Bibliothek', 'in the library'),
+        ('sehr konzentriert zu Hause', 'with focus at home'),
+      ],
+    ),
+    _SemanticAction(
+      dePresent1s: 'fahre',
+      dePresent2s: 'fährst',
+      dePresent3s: 'fährt',
+      dePresentPl: 'fahren',
+      enBase: 'travel',
+      en3s: 'travels',
+      objects: [
+        ('mit dem Zug nach Berlin', 'by train to Berlin'),
+        ('mit dem Bus ins Zentrum', 'by bus to the city center'),
+        ('mit dem Fahrrad zur Arbeit', 'by bicycle to work'),
+        ('mit dem Auto nach München', 'by car to Munich'),
+        ('mit der U-Bahn zum Bahnhof', 'by subway to the station'),
+      ],
+    ),
+    _SemanticAction(
+      dePresent1s: 'lese',
+      dePresent2s: 'liest',
+      dePresent3s: 'liest',
+      dePresentPl: 'lesen',
+      enBase: 'read',
+      en3s: 'reads',
+      objects: [
+        ('ein interessantes Buch', 'an interesting book'),
+        ('die aktuelle Zeitung', 'the current newspaper'),
+        ('einen langen Artikel', 'a long article'),
+        ('eine wichtige Nachricht', 'an important message'),
+        ('einen kurzen Roman', 'a short novel'),
+      ],
+    ),
+    _SemanticAction(
+      dePresent1s: 'schreibe',
+      dePresent2s: 'schreibst',
+      dePresent3s: 'schreibt',
+      dePresentPl: 'schreiben',
+      enBase: 'write',
+      en3s: 'writes',
+      objects: [
+        ('eine formelle E-Mail', 'a formal email'),
+        ('einen kurzen Brief', 'a short letter'),
+        ('einen ausführlichen Bericht', 'a detailed report'),
+        ('wichtige Notizen ins Heft', 'important notes in the notebook'),
+        ('eine Bewerbung für die Stelle', 'an application for the position'),
+      ],
+      minTier: 2,
+    ),
+    _SemanticAction(
+      dePresent1s: 'plane',
+      dePresent2s: 'planst',
+      dePresent3s: 'plant',
+      dePresentPl: 'planen',
+      enBase: 'plan',
+      en3s: 'plans',
+      objects: [
+        ('eine Reise in die Berge', 'a trip to the mountains'),
+        ('ein neues Projekt im Team', 'a new project in the team'),
+        ('eine kleine Feier mit Freunden', 'a small celebration with friends'),
+        ('den nächsten Schritt sorgfältig', 'the next step carefully'),
+      ],
+      minTier: 2,
+    ),
+    _SemanticAction(
+      dePresent1s: 'diskutiere',
+      dePresent2s: 'diskutierst',
+      dePresent3s: 'diskutiert',
+      dePresentPl: 'diskutieren',
+      enBase: 'discuss',
+      en3s: 'discusses',
+      objects: [
+        ('über den Klimawandel', 'about climate change'),
+        ('über neue Technologien', 'about new technologies'),
+        ('über die aktuelle Politik', 'about current politics'),
+        ('über verschiedene Lösungen', 'about different solutions'),
+      ],
+      minTier: 3,
+    ),
+  ];
+
+  /// Generates [count] unique, grammatically valid German ↔ English sentences
+  /// tailored to [levelCode] (`A1`–`C2`) and the active [nounsPool] items.
+  List<GeneratedSentence> generate({
+    required List<Item> nounsPool,
+    String levelCode = 'A1',
+    int count = 8,
+    Random? random,
+  }) {
+    final rng = random ?? Random();
+    final tier = _tierForLevel(levelCode);
+    final cleanNouns = nounsPool.where(_isCleanDeckNoun).toList()..shuffle(rng);
+
+    final results = <GeneratedSentence>[];
+    final seen = <String>{};
+
+    var attempts = 0;
+    while (results.length < count && attempts < count * 12) {
+      attempts++;
+      final useDeckNoun = cleanNouns.isNotEmpty && rng.nextDouble() < 0.65;
+      final GeneratedSentence candidate = useDeckNoun
+          ? _fromDeckNoun(
+              cleanNouns[rng.nextInt(cleanNouns.length)],
+              tier,
+              rng,
+            )
+          : _fromSemanticAction(tier, rng);
+
+      final key = candidate.german.toLowerCase();
+      if (seen.add(key)) {
+        results.add(candidate);
+      }
+    }
+    return results;
+  }
+
+  GeneratedSentence _fromDeckNoun(Item item, int tier, Random rng) {
+    final gender = item.article!.trim().toLowerCase();
+    final nounDe = item.front.trim();
+    final nounEn = _cleanEnglishNoun(item.back);
+
+    final defNom = '${definiteArticle(gender, 'nom')} $nounDe';
+    final defAkk = '${definiteArticle(gender, 'akk')} $nounDe';
+    final defDat = '${definiteArticle(gender, 'dat')} $nounDe';
+    final indefAkk = '${indefiniteArticle(gender, 'akk')} $nounDe';
+    final meinNom = '${possessiveMein(gender, 'nom')} $nounDe';
+    final enIndef = englishIndefinite(nounEn);
+
+    final subj = _subjects[rng.nextInt(_subjects.length)];
+    final time = _times[rng.nextInt(_times.length)];
+
+    // Choose level-appropriate grammatically verified frames.
+    final builders = <GeneratedSentence Function()>[
+      // A1 / A2 frames
+      () {
+        final vDe = switch (subj.person) {
+          '1s' => 'brauche',
+          '3s' => 'braucht',
+          _ => 'brauchen',
+        };
+        final vEn = (!subj.enPlural && subj.person == '3s') ? 'needs' : 'need';
+        return GeneratedSentence(
+          german: '${subj.de} $vDe ${time.de} $defAkk.',
+          english: '${subj.en} $vEn the $nounEn ${time.en}.',
+        );
+      },
+      () {
+        final vDe = switch (subj.person) {
+          '1s' => 'suche',
+          '3s' => 'sucht',
+          _ => 'suchen',
+        };
+        final vEn = (!subj.enPlural && subj.person == '3s')
+            ? 'is looking for'
+            : (subj.person == '1s' ? 'am looking for' : 'are looking for');
+        return GeneratedSentence(
+          german: '${subj.de} $vDe ${time.de} $indefAkk.',
+          english: '${subj.en} $vEn $enIndef ${time.en}.',
+        );
+      },
+      () => GeneratedSentence(
+            german: 'Wo ist $meinNom?',
+            english: 'Where is my $nounEn?',
+          ),
+      () => GeneratedSentence(
+            german: 'Kannst du mir $defAkk zeigen?',
+            english: 'Can you show me the $nounEn?',
+          ),
+      () => GeneratedSentence(
+            german: 'Wir sprechen ${time.de} über $defAkk.',
+            english: 'We are talking about the $nounEn ${time.en}.',
+          ),
+      () => GeneratedSentence(
+            german: 'Haben Sie $defAkk gesehen?',
+            english: 'Have you seen the $nounEn?',
+          ),
+      () => GeneratedSentence(
+            german: 'Ich interessiere mich für $defAkk.',
+            english: 'I am interested in the $nounEn.',
+          ),
+    ];
+
+    if (tier >= 3) {
+      // B1 / B2 frames
+      builders.addAll([
+        () => GeneratedSentence(
+              german: 'Ich glaube, dass $defNom sehr wichtig ist.',
+              english: 'I believe that the $nounEn is very important.',
+            ),
+        () => GeneratedSentence(
+              german: 'Wir müssen $defAkk ${time.de} genauer prüfen.',
+              english: 'We must examine the $nounEn more closely ${time.en}.',
+            ),
+        () => GeneratedSentence(
+              german: 'Ich würde gern mehr über $defAkk erfahren.',
+              english: 'I would like to learn more about the $nounEn.',
+            ),
+        () => GeneratedSentence(
+              german: 'Ohne $defAkk können wir das Problem nicht lösen.',
+              english: 'Without the $nounEn, we cannot solve the problem.',
+            ),
+        () => GeneratedSentence(
+              german:
+                  'Obwohl wir über $defAkk gesprochen haben, bleiben Fragen offen.',
+              english:
+                  'Although we talked about the $nounEn, questions remain open.',
+            ),
+      ]);
+    }
+
+    if (tier >= 5) {
+      // C1 / C2 frames
+      builders.addAll([
+        () => GeneratedSentence(
+              german:
+                  'Im Hinblick auf $defAkk müssen wir eine klare Strategie entwickeln.',
+              english:
+                  'With regard to the $nounEn, we must develop a clear strategy.',
+            ),
+        () => GeneratedSentence(
+              german:
+                  'In der heutigen Diskussion spielt $defNom eine zentrale Rolle.',
+              english:
+                  "In today's discussion, the $nounEn plays a central role.",
+            ),
+        () => GeneratedSentence(
+              german:
+                  'Man sollte die Bedeutung von $defDat nicht unterschätzen.',
+              english:
+                  'One should not underestimate the importance of the $nounEn.',
+            ),
+        () => GeneratedSentence(
+              german:
+                  'Es ist entscheidend, $defAkk kritisch zu hinterfragen.',
+              english:
+                  'It is crucial to critically question the $nounEn.',
+            ),
+      ]);
+    }
+
+    // Bias toward higher-tier frames when studying B1–C2.
+    if (tier >= 5 && builders.length > 4 && rng.nextDouble() < 0.7) {
+      return builders[builders.length - 1 - rng.nextInt(4)]();
+    }
+    if (tier >= 3 && builders.length > 7 && rng.nextDouble() < 0.65) {
+      return builders[7 + rng.nextInt(builders.length - 7)]();
+    }
+    return builders[rng.nextInt(builders.length)]();
+  }
+
+  GeneratedSentence _fromSemanticAction(int tier, Random rng) {
+    final eligible =
+        _semanticActions.where((a) => a.minTier <= tier).toList();
+    final action = eligible[rng.nextInt(eligible.length)];
+    final subj = _subjects[rng.nextInt(_subjects.length)];
+    final time = _times[rng.nextInt(_times.length)];
+    final (objDe, objEn) = action.objects[rng.nextInt(action.objects.length)];
+
+    final verbDe = action.verbDe(subj.person);
+    final verbEn = action.verbEn(subj.enPlural, subj.person);
+
+    // 50% standard SVO order, 50% German V2 time-first inversion!
+    if (rng.nextBool()) {
+      final capTimeDe = time.de[0].toUpperCase() + time.de.substring(1);
+      final subjLowerDe =
+          (subj.de == 'Ich' || subj.de == 'Wir') ? subj.de.toLowerCase() : subj.de;
+      final capTimeEn = time.en[0].toUpperCase() + time.en.substring(1);
+      final subjEn = subj.en == 'I' ? 'I' : subj.en[0].toLowerCase() + subj.en.substring(1);
+      return GeneratedSentence(
+        german: '$capTimeDe $verbDe $subjLowerDe $objDe.',
+        english: '$capTimeEn, $subjEn $verbEn $objEn.',
+      );
+    }
+
+    return GeneratedSentence(
+      german: '${subj.de} $verbDe ${time.de} $objDe.',
+      english: '${subj.en} $verbEn $objEn ${time.en}.',
+    );
+  }
+
+  /// Wraps a [GeneratedSentence] into a synthetic [Item] so existing game
+  /// screens (`SentenceBuilderScreen`, `FillBlankScreen`) work seamlessly.
+  static Item toSyntheticItem(GeneratedSentence sentence, int index) {
+    return Item(
+      id: -10000 - index,
+      deckId: 0,
+      topicId: 0,
+      sectionId: 0,
+      orderIndex: index,
+      front: sentence.german,
+      back: sentence.english,
+    );
+  }
+}

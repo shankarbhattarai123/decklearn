@@ -1,0 +1,114 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  /* Exact DeckLearn Mobile Light Theme (lib/app/theme.dart) */
+  --canvas: #f5f1e9;
+  --canvas-subtle: #ece6da;
+  --card-surface: #ffffff;
+  --ink: #0e0e10;
+  --muted: #6e6a63;
+  --border: #dfd8ca;
+  --hero-purple: #7a63c9;
+  --hero-purple-deep: #624bb5;
+  --hero-purple-light: #a592e2;
+  --tile-green: #2d6e52;
+  --tile-yellow: #f7b93e;
+  --tile-coral: #ea4e3d;
+  --tile-purple: #6e63c7;
+  --tile-blue: #3a86ff;
+  --badge-green: #67b95d;
+  --badge-orange: #f2994a;
+}
+
+.dark {
+  /* Exact DeckLearn Mobile Dark Theme (lib/app/theme.dart) */
+  --canvas: #141318;
+  --canvas-subtle: #1b1a22;
+  --card-surface: #1f1e26;
+  --ink: #f5f1e9;
+  --muted: #a7a29a;
+  --border: #2e2c38;
+  --hero-purple: #7a63c9;
+  --hero-purple-deep: #644db8;
+  --hero-purple-light: #a592e2;
+  --tile-green: #2b7a58;
+  --tile-yellow: #e5a932;
+  --tile-coral: #e05243;
+  --tile-purple: #786cd4;
+  --tile-blue: #5fa2ff;
+  --badge-green: #67b95d;
+  --badge-orange: #f2994a;
+}
+
+html,
+body {
+  background-color: var(--canvas);
+  color: var(--ink);
+  font-family: var(--font-lexend), system-ui, -apple-system, sans-serif;
+  line-height: 1.65;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* Solid tactile primary button (no glossy gradients) */
+.btn-primary-tone {
+  background-color: var(--hero-purple);
+  color: #ffffff;
+  transition: background-color 0.15s ease, transform 0.15s ease;
+}
+
+.btn-primary-tone:hover {
+  background-color: var(--hero-purple-deep);
+}
+
+/* Crisp flat editorial card */
+.comfort-card {
+  background-color: var(--card-surface);
+  border: 1px solid var(--border);
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.comfort-card:hover {
+  border-color: color-mix(in srgb, var(--ink) 28%, transparent);
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Clean study-friendly display heading in Lexend */
+.font-display {
+  font-family: var(--font-lexend), system-ui, -apple-system, sans-serif;
+  letter-spacing: -0.025em;
+  font-weight: 700;
+}
+
+/* Slow word ribbon */
+@keyframes marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+.marquee-wrap {
+  mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
+}
+.animate-marquee {
+  animation: marquee 70s linear infinite;
+}
+.marquee-wrap:hover .animate-marquee {
+  animation-play-state: paused;
+}
+@media (prefers-reduced-motion: reduce) {
+  .animate-marquee {
+    animation: none;
+  }
+}
