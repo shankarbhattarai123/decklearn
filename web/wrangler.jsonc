@@ -13,5 +13,11 @@
       "binding": "WORKER_SELF_REFERENCE",
       "service": "decklearn-web"
     }
+  ],
+  "kv_namespaces": [
+    {
+      "binding": "VISITORS_KV",
+      "id": "2867589a2db84cd58ce63a1b352e64b9"
+    }
   ]
 }
