@@ -442,15 +442,16 @@ class _ItemTile extends StatelessWidget {
   final bool answerHidden;
   final bool isPeeked;
 
-  Widget _buildAnswerWidget(
+  Widget _buildGermanWidget(
     BuildContext context, {
-    required TextAlign textAlign,
+    required bool isLong,
   }) {
+    final item = entry.item;
     final textTheme = Theme.of(context).textTheme;
     final colorScheme = Theme.of(context).colorScheme;
     if (answerHidden) {
       return Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
         decoration: BoxDecoration(
           color: colorScheme.surfaceContainerHighest,
           borderRadius: BorderRadius.circular(999),
@@ -478,13 +479,27 @@ class _ItemTile extends StatelessWidget {
         ),
       );
     }
-    return Text(
-      entry.item.back,
-      textAlign: textAlign,
-      style: textTheme.bodyMedium?.copyWith(
-        color: isPeeked ? colorScheme.primary : colorScheme.onSurfaceVariant,
-        height: 1.35,
-      ),
+    return Row(
+      crossAxisAlignment:
+          isLong ? CrossAxisAlignment.start : CrossAxisAlignment.center,
+      children: [
+        if (item.article != null && item.article!.isNotEmpty) ...[
+          Padding(
+            padding: EdgeInsets.only(top: isLong ? 2 : 0),
+            child: _ArticleBadge(article: item.article!),
+          ),
+          const SizedBox(width: 8),
+        ],
+        Expanded(
+          child: Text(
+            item.front,
+            style: textTheme.titleMedium?.copyWith(
+              color: isPeeked ? colorScheme.primary : null,
+              height: isLong ? 1.3 : null,
+            ),
+          ),
+        ),
+      ],
     );
   }
 
@@ -517,57 +532,38 @@ class _ItemTile extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     if (isLongEntry) ...[
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          if (item.article != null &&
-                              item.article!.isNotEmpty) ...[
-                            Padding(
-                              padding: const EdgeInsets.only(top: 2),
-                              child: _ArticleBadge(article: item.article!),
-                            ),
-                            const SizedBox(width: 8),
-                          ],
-                          Expanded(
-                            child: Text(
-                              item.front,
-                              style: textTheme.titleMedium?.copyWith(
-                                height: 1.3,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
+                      _buildGermanWidget(context, isLong: true),
                       const SizedBox(height: 6),
-                      _buildAnswerWidget(
-                        context,
-                        textAlign: TextAlign.start,
+                      Text(
+                        item.back,
+                        style: textTheme.bodyMedium?.copyWith(
+                          color: colorScheme.onSurfaceVariant,
+                          height: 1.35,
+                        ),
                       ),
                     ] else
                       Row(
                         crossAxisAlignment: CrossAxisAlignment.center,
                         children: [
-                          if (item.article != null &&
-                              item.article!.isNotEmpty) ...[
-                            _ArticleBadge(article: item.article!),
-                            const SizedBox(width: 8),
-                          ],
                           Expanded(
-                            child: Text(
-                              item.front,
-                              style: textTheme.titleMedium,
+                            child: Align(
+                              alignment: Alignment.centerLeft,
+                              child: _buildGermanWidget(context, isLong: false),
                             ),
                           ),
                           const SizedBox(width: 10),
                           Flexible(
-                            child: _buildAnswerWidget(
-                              context,
+                            child: Text(
+                              item.back,
                               textAlign: TextAlign.end,
+                              style: textTheme.bodyMedium?.copyWith(
+                                color: colorScheme.onSurfaceVariant,
+                              ),
                             ),
                           ),
                         ],
                       ),
-                    if (hasMeta) ...[
+                    if (!answerHidden && hasMeta) ...[
                       SizedBox(height: isLongEntry ? 8 : 6),
                       if (isLongEntry)
                         Column(

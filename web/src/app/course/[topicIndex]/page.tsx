@@ -202,26 +202,40 @@ export default function TopicDetailPage({
                           ? "bg-emerald-500/12 text-emerald-700 dark:text-emerald-300"
                           : "";
 
-                  const answerNode = answerHidden ? (
+                  const germanNode = answerHidden ? (
                     <button
                       type="button"
                       onClick={() => toggleItemReveal(item.id)}
-                      className="inline-flex items-center gap-1 rounded-full border border-dashed border-[var(--border)] bg-[var(--canvas)] px-2.5 py-0.5 text-xs font-semibold text-[var(--muted)] transition-colors hover:border-[var(--hero-purple)] hover:text-[var(--hero-purple)]"
+                      className="inline-flex items-center gap-1.5 rounded-full border border-dashed border-[var(--border)] bg-[var(--canvas)] px-3 py-1 text-xs font-semibold text-[var(--muted)] transition-colors hover:border-[var(--hero-purple)] hover:text-[var(--hero-purple)]"
                     >
-                      <Eye size={12} /> Show answer
+                      <Eye size={13} /> Show answer
                     </button>
                   ) : isSectionHidden ? (
                     <button
                       type="button"
                       onClick={() => toggleItemReveal(item.id)}
                       title="Click to hide answer"
-                      className="text-left text-sm font-medium leading-snug text-[var(--hero-purple)] underline decoration-[var(--hero-purple)]/30 decoration-dashed underline-offset-4"
+                      className="text-left text-base font-bold leading-snug text-[var(--hero-purple)] underline decoration-[var(--hero-purple)]/30 decoration-dashed underline-offset-4"
                     >
-                      {item.back}
+                      {item.article && (
+                        <span
+                          className={`mr-1.5 inline-block rounded px-1.5 py-0.5 text-xs font-extrabold ${articlePill || articleColorClass(item.article)}`}
+                        >
+                          {item.article}
+                        </span>
+                      )}
+                      {item.front}
                     </button>
                   ) : (
-                    <p className="text-sm font-medium leading-snug text-[var(--muted)]">
-                      {item.back}
+                    <p className="text-base font-bold leading-snug">
+                      {item.article && (
+                        <span
+                          className={`mr-1.5 inline-block rounded px-1.5 py-0.5 text-xs font-extrabold ${articlePill || articleColorClass(item.article)}`}
+                        >
+                          {item.article}
+                        </span>
+                      )}
+                      {item.front}
                     </p>
                   );
 
@@ -234,48 +248,35 @@ export default function TopicDetailPage({
                         <div className="min-w-0 flex-1">
                           {isLong ? (
                             <div className="space-y-1.5">
-                              <p className="text-base font-bold leading-snug">
-                                {item.article && (
-                                  <span
-                                    className={`mr-1.5 inline-block rounded px-1.5 py-0.5 text-xs font-extrabold ${articlePill || articleColorClass(item.article)}`}
-                                  >
-                                    {item.article}
-                                  </span>
-                                )}
-                                {item.front}
+                              <div>{germanNode}</div>
+                              <p className="text-sm font-medium leading-snug text-[var(--muted)]">
+                                {item.back}
                               </p>
-                              <div>{answerNode}</div>
                             </div>
                           ) : (
                             <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-                              <p className="text-base font-bold">
-                                {item.article && (
-                                  <span
-                                    className={`mr-1.5 inline-block rounded px-1.5 py-0.5 text-xs font-extrabold ${articlePill || articleColorClass(item.article)}`}
-                                  >
-                                    {item.article}
-                                  </span>
-                                )}
-                                {item.front}
+                              <div>{germanNode}</div>
+                              <p className="text-sm font-medium text-[var(--muted)]">
+                                {item.back}
                               </p>
-                              {answerNode}
                             </div>
                           )}
 
-                          {(item.plural || item.pronunciation) && (
-                            <div className="mt-2 flex flex-wrap gap-2 text-xs text-[var(--muted)]">
-                              {item.plural && (
-                                <span className="rounded-md bg-[var(--canvas)] px-2 py-0.5 font-semibold">
-                                  Pl: {item.plural}
-                                </span>
-                              )}
-                              {item.pronunciation && (
-                                <span className="italic">
-                                  {item.pronunciation}
-                                </span>
-                              )}
-                            </div>
-                          )}
+                          {!answerHidden &&
+                            (item.plural || item.pronunciation) && (
+                              <div className="mt-2 flex flex-wrap gap-2 text-xs text-[var(--muted)]">
+                                {item.plural && (
+                                  <span className="rounded-md bg-[var(--canvas)] px-2 py-0.5 font-semibold">
+                                    Pl: {item.plural}
+                                  </span>
+                                )}
+                                {item.pronunciation && (
+                                  <span className="italic">
+                                    {item.pronunciation}
+                                  </span>
+                                )}
+                              </div>
+                            )}
                         </div>
                         <AudioButton text={spoken} size="md" />
                       </div>
