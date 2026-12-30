@@ -2,7 +2,7 @@
 
 import React, { use, useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, Gamepad2, HelpCircle, Search } from "lucide-react";
+import { ArrowLeft, Eye, EyeOff, Gamepad2, HelpCircle, Search } from "lucide-react";
 import {
   articleColorClass,
   formatFrontWithArticle,
@@ -24,6 +24,32 @@ export default function TopicDetailPage({
   const [topic, setTopic] = useState<TopicData | null>(null);
   const [query, setQuery] = useState("");
   const [loading, setLoading] = useState(true);
+  const [hiddenSections, setHiddenSections] = useState<Record<number, boolean>>(
+    {},
+  );
+  const [revealedItems, setRevealedItems] = useState<Record<string, boolean>>(
+    {},
+  );
+
+  const toggleSectionAnswers = (sectionIdx: number) => {
+    setHiddenSections((prev) => {
+      const nextHidden = !prev[sectionIdx];
+      return { ...prev, [sectionIdx]: nextHidden };
+    });
+    // Clear individual peeks for this section whenever section visibility is toggled
+    const prefix = `${state.level}_${idx}_${sectionIdx}_`;
+    setRevealedItems((prev) => {
+      const next: Record<string, boolean> = {};
+      for (const [key, val] of Object.entries(prev)) {
+        if (!key.startsWith(prefix)) next[key] = val;
+      }
+      return next;
+    });
+  };
+
+  const toggleItemReveal = (itemId: string) => {
+    setRevealedItems((prev) => ({ ...prev, [itemId]: !prev[itemId] }));
+  };
 
   useEffect(() => {
     let active = true;
@@ -113,15 +139,38 @@ export default function TopicDetailPage({
           });
           if (items.length === 0) return null;
 
+          const isSectionHidden = !!hiddenSections[sIdx];
+
           return (
             <section key={sIdx} className="space-y-3">
-              <div className="flex items-baseline justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="text-sm font-extrabold tracking-wider text-[var(--muted)] uppercase">
                   {section.title}
                 </h2>
-                <span className="text-xs text-[var(--muted)]">
-                  {items.length} items
-                </span>
+                <div className="flex items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={() => toggleSectionAnswers(sIdx)}
+                    className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold transition-colors ${
+                      isSectionHidden
+                        ? "border-[var(--hero-purple)] bg-[var(--hero-purple)] text-white"
+                        : "border-[var(--border)] bg-[var(--card-surface)] text-[var(--muted)] hover:border-[var(--hero-purple)] hover:text-[var(--ink)]"
+                    }`}
+                  >
+                    {isSectionHidden ? (
+                      <>
+                        <Eye size={13} /> Show answers
+                      </>
+                    ) : (
+                      <>
+                        <EyeOff size={13} /> Hide answers
+                      </>
+                    )}
+                  </button>
+                  <span className="text-xs text-[var(--muted)]">
+                    {items.length} items
+                  </span>
+                </div>
               </div>
 
               <div className="grid grid-cols-1 gap-3 lg:grid-cols-2 2xl:grid-cols-3">
@@ -141,6 +190,8 @@ export default function TopicDetailPage({
                   };
                   const spoken = formatFrontWithArticle(item);
                   const isLong = spoken.length > 26 || item.back.length > 28;
+                  const answerHidden =
+                    isSectionHidden && !revealedItems[item.id];
                   const art = item.article?.trim().toLowerCase();
                   const articlePill =
                     art === "der"
@@ -150,6 +201,29 @@ export default function TopicDetailPage({
                         : art === "das"
                           ? "bg-emerald-500/12 text-emerald-700 dark:text-emerald-300"
                           : "";
+
+                  const answerNode = answerHidden ? (
+                    <button
+                      type="button"
+                      onClick={() => toggleItemReveal(item.id)}
+                      className="inline-flex items-center gap-1 rounded-full border border-dashed border-[var(--border)] bg-[var(--canvas)] px-2.5 py-0.5 text-xs font-semibold text-[var(--muted)] transition-colors hover:border-[var(--hero-purple)] hover:text-[var(--hero-purple)]"
+                    >
+                      <Eye size={12} /> Show answer
+                    </button>
+                  ) : isSectionHidden ? (
+                    <button
+                      type="button"
+                      onClick={() => toggleItemReveal(item.id)}
+                      title="Click to hide answer"
+                      className="text-left text-sm font-medium leading-snug text-[var(--hero-purple)] underline decoration-[var(--hero-purple)]/30 decoration-dashed underline-offset-4"
+                    >
+                      {item.back}
+                    </button>
+                  ) : (
+                    <p className="text-sm font-medium leading-snug text-[var(--muted)]">
+                      {item.back}
+                    </p>
+                  );
 
                   return (
                     <div
@@ -170,9 +244,7 @@ export default function TopicDetailPage({
                                 )}
                                 {item.front}
                               </p>
-                              <p className="text-sm font-medium leading-snug text-[var(--muted)]">
-                                {item.back}
-                              </p>
+                              <div>{answerNode}</div>
                             </div>
                           ) : (
                             <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
@@ -186,9 +258,7 @@ export default function TopicDetailPage({
                                 )}
                                 {item.front}
                               </p>
-                              <p className="text-sm font-medium text-[var(--muted)]">
-                                {item.back}
-                              </p>
+                              {answerNode}
                             </div>
                           )}
 

@@ -22,6 +22,32 @@ class TopicDetailScreen extends ConsumerStatefulWidget {
 class _TopicDetailScreenState extends ConsumerState<TopicDetailScreen> {
   String _query = '';
   CardStatus? _statusFilter;
+  final Set<int> _hiddenSectionIds = <int>{};
+  final Set<int> _revealedItemIds = <int>{};
+
+  void _toggleSectionAnswers(SectionWithItems swi) {
+    setState(() {
+      final sectionId = swi.section.id;
+      if (_hiddenSectionIds.contains(sectionId)) {
+        _hiddenSectionIds.remove(sectionId);
+      } else {
+        _hiddenSectionIds.add(sectionId);
+      }
+      for (final entry in swi.items) {
+        _revealedItemIds.remove(entry.item.id);
+      }
+    });
+  }
+
+  void _toggleItemReveal(int itemId) {
+    setState(() {
+      if (_revealedItemIds.contains(itemId)) {
+        _revealedItemIds.remove(itemId);
+      } else {
+        _revealedItemIds.add(itemId);
+      }
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -70,8 +96,10 @@ class _TopicDetailScreenState extends ConsumerState<TopicDetailScreen> {
 
         final flatRows = <Object>[];
         for (final swi in filteredSections) {
-          flatRows.add(swi.section.title);
-          flatRows.addAll(swi.items);
+          flatRows.add(swi);
+          for (final entry in swi.items) {
+            flatRows.add((swi.section.id, entry));
+          }
         }
 
         return Scaffold(
@@ -231,30 +259,81 @@ class _TopicDetailScreenState extends ConsumerState<TopicDetailScreen> {
                     itemCount: flatRows.length,
                     itemBuilder: (context, index) {
                       final row = flatRows[index];
-                      if (row is String) {
+                      if (row is SectionWithItems) {
+                        final isHidden =
+                            _hiddenSectionIds.contains(row.section.id);
                         return Padding(
                           padding: EdgeInsets.only(
                             top: index == 0 ? 4 : 14,
                             bottom: 8,
                           ),
-                          child: Text(
-                            row,
-                            style: Theme.of(context).textTheme.titleMedium,
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  row.section.title,
+                                  style: Theme.of(context).textTheme.titleMedium,
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              TextButton.icon(
+                                onPressed: () => _toggleSectionAnswers(row),
+                                style: TextButton.styleFrom(
+                                  visualDensity: VisualDensity.compact,
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                    vertical: 4,
+                                  ),
+                                  backgroundColor: isHidden
+                                      ? Theme.of(context).colorScheme.primary
+                                      : Theme.of(context)
+                                          .colorScheme
+                                          .surfaceContainerHighest,
+                                  foregroundColor: isHidden
+                                      ? Theme.of(context).colorScheme.onPrimary
+                                      : Theme.of(context)
+                                          .colorScheme
+                                          .onSurfaceVariant,
+                                ),
+                                icon: Icon(
+                                  isHidden
+                                      ? Icons.visibility_outlined
+                                      : Icons.visibility_off_outlined,
+                                  size: 16,
+                                ),
+                                label: Text(
+                                  isHidden ? 'Show answers' : 'Hide answers',
+                                ),
+                              ),
+                            ],
                           ),
                         );
                       }
-                      final entry = row as ItemWithState;
+                      final (sectionId, entry) =
+                          row as (int, ItemWithState);
+                      final sectionHidden =
+                          _hiddenSectionIds.contains(sectionId);
+                      final answerHidden = sectionHidden &&
+                          !_revealedItemIds.contains(entry.item.id);
                       return _ItemTile(
                         entry: entry,
                         schema: detail.schema,
                         ttsRate: ttsRate,
-                        onTap: () => _showItemSheet(
-                          context,
-                          entry.item,
-                          entry.cardState,
-                          detail.schema,
-                          ttsRate,
-                        ),
+                        answerHidden: answerHidden,
+                        isPeeked: sectionHidden && !answerHidden,
+                        onTap: () {
+                          if (sectionHidden) {
+                            _toggleItemReveal(entry.item.id);
+                          } else {
+                            _showItemSheet(
+                              context,
+                              entry.item,
+                              entry.cardState,
+                              detail.schema,
+                              ttsRate,
+                            );
+                          }
+                        },
                       );
                     },
                   ),
@@ -352,12 +431,62 @@ class _ItemTile extends StatelessWidget {
     required this.schema,
     required this.ttsRate,
     required this.onTap,
+    this.answerHidden = false,
+    this.isPeeked = false,
   });
 
   final ItemWithState entry;
   final DeckSchema schema;
   final double ttsRate;
   final VoidCallback onTap;
+  final bool answerHidden;
+  final bool isPeeked;
+
+  Widget _buildAnswerWidget(
+    BuildContext context, {
+    required TextAlign textAlign,
+  }) {
+    final textTheme = Theme.of(context).textTheme;
+    final colorScheme = Theme.of(context).colorScheme;
+    if (answerHidden) {
+      return Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+        decoration: BoxDecoration(
+          color: colorScheme.surfaceContainerHighest,
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(
+            color: colorScheme.outlineVariant,
+          ),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.visibility_outlined,
+              size: 13,
+              color: colorScheme.onSurfaceVariant,
+            ),
+            const SizedBox(width: 4),
+            Text(
+              'Show answer',
+              style: textTheme.labelSmall?.copyWith(
+                color: colorScheme.onSurfaceVariant,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+    return Text(
+      entry.item.back,
+      textAlign: textAlign,
+      style: textTheme.bodyMedium?.copyWith(
+        color: isPeeked ? colorScheme.primary : colorScheme.onSurfaceVariant,
+        height: 1.35,
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -410,12 +539,9 @@ class _ItemTile extends StatelessWidget {
                         ],
                       ),
                       const SizedBox(height: 6),
-                      Text(
-                        item.back,
-                        style: textTheme.bodyMedium?.copyWith(
-                          color: colorScheme.onSurfaceVariant,
-                          height: 1.35,
-                        ),
+                      _buildAnswerWidget(
+                        context,
+                        textAlign: TextAlign.start,
                       ),
                     ] else
                       Row(
@@ -434,12 +560,9 @@ class _ItemTile extends StatelessWidget {
                           ),
                           const SizedBox(width: 10),
                           Flexible(
-                            child: Text(
-                              item.back,
+                            child: _buildAnswerWidget(
+                              context,
                               textAlign: TextAlign.end,
-                              style: textTheme.bodyMedium?.copyWith(
-                                color: colorScheme.onSurfaceVariant,
-                              ),
                             ),
                           ),
                         ],
