@@ -2,15 +2,35 @@ import 'dart:math';
 
 import '../models/models.dart';
 
-/// A freshly generated, grammatically verified German ↔ English sentence pair.
+/// A freshly generated, grammatically verified German ↔ English sentence pair
+/// with its exact grammar rule, word-order structure, and build explanation.
 class GeneratedSentence {
   const GeneratedSentence({
     required this.german,
     required this.english,
+    this.ruleTitle = 'V2 Word Order (Main Clause)',
+    this.structure = 'Subject + Verb (Pos. 2) + Details',
+    this.explanation = '',
   });
 
   final String german;
   final String english;
+  final String ruleTitle;
+  final String structure;
+  final String explanation;
+}
+
+/// Grammar breakdown for any German sentence (generated or curated).
+class SentenceBreakdown {
+  const SentenceBreakdown({
+    required this.ruleTitle,
+    required this.structure,
+    required this.explanation,
+  });
+
+  final String ruleTitle;
+  final String structure;
+  final String explanation;
 }
 
 class _Subject {
@@ -375,6 +395,18 @@ class GermanSentenceGenerator {
     final subj = _subjects[rng.nextInt(_subjects.length)];
     final time = _times[rng.nextInt(_times.length)];
 
+    final akkNote = gender == 'der'
+        ? '"der $nounDe" (masculine) changes to "$defAkk" in Akkusativ.'
+        : '"$gender $nounDe" stays "$defAkk" in Akkusativ.';
+    final indefAkkNote = gender == 'der'
+        ? '"ein $nounDe" (masculine) changes to "$indefAkk" in Akkusativ.'
+        : '"${indefiniteArticle(gender, 'nom')} $nounDe" stays "$indefAkk" in Akkusativ.';
+    final datNote = switch (gender) {
+      'der' => '"der $nounDe" (masculine) changes to "$defDat" in Dativ.',
+      'das' => '"das $nounDe" (neuter) changes to "$defDat" in Dativ.',
+      _ => '"die $nounDe" (feminine) changes to "$defDat" in Dativ.',
+    };
+
     // Choose level-appropriate grammatically verified frames.
     final builders = <GeneratedSentence Function()>[
       // A1 / A2 frames
@@ -388,6 +420,10 @@ class GermanSentenceGenerator {
         return GeneratedSentence(
           german: '${subj.de} $vDe ${time.de} $defAkk.',
           english: '${subj.en} $vEn the $nounEn ${time.en}.',
+          ruleTitle: 'V2 Word Order + Akkusativ Object',
+          structure: 'Subject + Verb (Pos. 2) + Time + Akkusativ Object',
+          explanation:
+              'Conjugated verb "$vDe" stays in Position 2 matching "${subj.de}". Time ("${time.de}") comes before the direct object. "brauchen" takes Akkusativ, so $akkNote',
         );
       },
       () {
@@ -402,27 +438,51 @@ class GermanSentenceGenerator {
         return GeneratedSentence(
           german: '${subj.de} $vDe ${time.de} $indefAkk.',
           english: '${subj.en} $vEn $enIndef ${time.en}.',
+          ruleTitle: 'V2 Word Order + Indefinite Akkusativ',
+          structure: 'Subject + Verb (Pos. 2) + Time + Indefinite Akkusativ',
+          explanation:
+              'Verb "$vDe" sits in Position 2 and agrees with "${subj.de}". "suchen" takes a direct Akkusativ object, so $indefAkkNote',
         );
       },
       () => GeneratedSentence(
             german: 'Wo ist $meinNom?',
             english: 'Where is my $nounEn?',
+            ruleTitle: 'W-Frage (W-Question) + Nominativ',
+            structure: 'W-Word (Pos. 1) + Verb (Pos. 2) + Nominativ Subject',
+            explanation:
+                'W-questions start with the question word ("Wo") followed immediately by the verb ("ist") in Position 2. After "sein" (ist), the noun stays in Nominativ: "$meinNom" (from "$gender $nounDe").',
           ),
       () => GeneratedSentence(
             german: 'Kannst du mir $defAkk zeigen?',
             english: 'Can you show me the $nounEn?',
+            ruleTitle: 'Yes/No Question + Modal Verb Bracket (Satzklammer)',
+            structure: 'Modal Verb (Pos. 1) + Subject + Dativ + Akkusativ + Infinitive (End)',
+            explanation:
+                'Yes/No questions start with the conjugated modal verb ("Kannst"). "mir" is the indirect object (Dativ = to me), "$defAkk" is the direct object (Akkusativ — $akkNote), and the main verb "zeigen" goes to the very end in infinitive form.',
           ),
       () => GeneratedSentence(
             german: 'Wir sprechen ${time.de} über $defAkk.',
             english: 'We are talking about the $nounEn ${time.en}.',
+            ruleTitle: 'Verb + Preposition "über" (Akkusativ)',
+            structure: 'Subject + Verb (Pos. 2) + Time + über + Akkusativ',
+            explanation:
+                '"sprechen" is conjugated as "sprechen" for "Wir" in Position 2. The fixed expression "sprechen über" always requires Akkusativ, so $akkNote',
           ),
       () => GeneratedSentence(
             german: 'Haben Sie $defAkk gesehen?',
             english: 'Have you seen the $nounEn?',
+            ruleTitle: 'Perfekt Yes/No Question (Satzklammer)',
+            structure: 'Auxiliary (Pos. 1) + Subject + Akkusativ Object + Participle (End)',
+            explanation:
+                'In a Yes/No Perfekt question, the auxiliary verb "Haben" comes first (matching formal "Sie"), and the past participle "gesehen" (from "sehen") moves to the very end. $akkNote',
           ),
       () => GeneratedSentence(
             german: 'Ich interessiere mich für $defAkk.',
             english: 'I am interested in the $nounEn.',
+            ruleTitle: 'Reflexive Verb + Preposition "für" (Akkusativ)',
+            structure: 'Subject + Verb (Pos. 2) + Reflexive Pronoun + für + Akkusativ',
+            explanation:
+                '"sich interessieren für" is a reflexive verb — "mich" matches "Ich" right after the Position-2 verb. The preposition "für" ALWAYS takes Akkusativ, so $akkNote',
           ),
     ];
 
@@ -432,24 +492,44 @@ class GermanSentenceGenerator {
         () => GeneratedSentence(
               german: 'Ich glaube, dass $defNom sehr wichtig ist.',
               english: 'I believe that the $nounEn is very important.',
+              ruleTitle: 'Nebensatz with "dass" (Verb at End)',
+              structure: 'Main Clause, dass + Nominativ Subject + Predicate + Verb (End)',
+              explanation:
+                  'The subordinating conjunction "dass" introduces a dependent clause after a comma and pushes the conjugated verb "ist" to the very end. "$defNom" is the subject of the subordinate clause (Nominativ).',
             ),
         () => GeneratedSentence(
               german: 'Wir müssen $defAkk ${time.de} genauer prüfen.',
               english: 'We must examine the $nounEn more closely ${time.en}.',
+              ruleTitle: 'Modal Verb Bracket (Satzklammer)',
+              structure: 'Subject + Modal Verb (Pos. 2) + Akkusativ + Details + Infinitive (End)',
+              explanation:
+                  'The conjugated modal verb "müssen" sits in Position 2 and forms a bracket with the infinitive "prüfen" at the end of the sentence. $akkNote',
             ),
         () => GeneratedSentence(
               german: 'Ich würde gern mehr über $defAkk erfahren.',
               english: 'I would like to learn more about the $nounEn.',
+              ruleTitle: 'Konjunktiv II (Polite "würde + Infinitiv")',
+              structure: 'Subject + würde (Pos. 2) + gern + über + Akkusativ + Infinitive (End)',
+              explanation:
+                  '"würde + gern + Infinitiv (erfahren)" expresses a polite wish ("would like to"). "würde" sits in Position 2 while "erfahren" moves to the end. "über" here takes Akkusativ, so $akkNote',
             ),
         () => GeneratedSentence(
               german: 'Ohne $defAkk können wir das Problem nicht lösen.',
               english: 'Without the $nounEn, we cannot solve the problem.',
+              ruleTitle: 'Preposition "ohne" (Akkusativ) + V2 Inversion',
+              structure: 'Ohne + Akkusativ (Pos. 1) + Modal Verb (Pos. 2) + Subject + ... + Infinitive (End)',
+              explanation:
+                  '"ohne" always takes Akkusativ ($akkNote). Because the phrase "Ohne $defAkk" occupies Position 1, the verb "können" must immediately follow in Position 2 (before "wir"), with infinitive "lösen" at the end.',
             ),
         () => GeneratedSentence(
               german:
                   'Obwohl wir über $defAkk gesprochen haben, bleiben Fragen offen.',
               english:
                   'Although we talked about the $nounEn, questions remain open.',
+              ruleTitle: 'Concessive Clause "obwohl" + Verb-Comma-Verb Rule',
+              structure: 'Obwohl + ... + Verb (End), Verb (Pos. 2) + Subject + Complement',
+              explanation:
+                  '"obwohl" sends the Perfekt verbs ("gesprochen haben") to the end of the first clause. Because that whole clause counts as Position 1, the main clause starts immediately with its verb "bleiben" after the comma (Verb-Comma-Verb). $akkNote',
             ),
       ]);
     }
@@ -462,24 +542,40 @@ class GermanSentenceGenerator {
                   'Im Hinblick auf $defAkk müssen wir eine klare Strategie entwickeln.',
               english:
                   'With regard to the $nounEn, we must develop a clear strategy.',
+              ruleTitle: 'Formal Prepositional Phrase + V2 Inversion',
+              structure: 'Im Hinblick auf + Akkusativ (Pos. 1) + Modal Verb (Pos. 2) + Subject + ... + Infinitive (End)',
+              explanation:
+                  'The formal C1 phrase "im Hinblick auf" takes Akkusativ ($akkNote). Placing it in Position 1 triggers V2 inversion ("müssen wir"), with the infinitive "entwickeln" closing the bracket at the end.',
             ),
         () => GeneratedSentence(
               german:
                   'In der heutigen Diskussion spielt $defNom eine zentrale Rolle.',
               english:
                   "In today's discussion, the $nounEn plays a central role.",
+              ruleTitle: 'Dativ Location Phrase (Pos. 1) + V2 Inversion',
+              structure: 'Prepositional Phrase (Pos. 1) + Verb (Pos. 2) + Nominativ Subject + Object',
+              explanation:
+                  '"In der heutigen Diskussion" (Dativ feminine) occupies Position 1, so the conjugated verb "spielt" immediately takes Position 2 before the Nominativ subject "$defNom".',
             ),
         () => GeneratedSentence(
               german:
                   'Man sollte die Bedeutung von $defDat nicht unterschätzen.',
               english:
                   'One should not underestimate the importance of the $nounEn.',
+              ruleTitle: 'Preposition "von" (Dativ) + Modal Verb Bracket',
+              structure: 'Subject + Modal Verb (Pos. 2) + Object + von + Dativ + nicht + Infinitive (End)',
+              explanation:
+                  '"von" ALWAYS takes Dativ, so $datNote The modal verb "sollte" stays in Position 2 while "nicht unterschätzen" closes the sentence bracket at the end.',
             ),
         () => GeneratedSentence(
               german:
                   'Es ist entscheidend, $defAkk kritisch zu hinterfragen.',
               english:
                   'It is crucial to critically question the $nounEn.',
+              ruleTitle: 'Infinitive Clause with "zu" (Infinitivsatz)',
+              structure: 'Es ist + Adjective, Akkusativ Object + Adverb + zu + Infinitive (End)',
+              explanation:
+                  'After evaluative expressions like "Es ist entscheidend,", German uses a comma followed by an infinitive clause with "zu + Infinitiv" ("zu hinterfragen") at the very end. $akkNote',
             ),
       ]);
     }
@@ -515,12 +611,111 @@ class GermanSentenceGenerator {
       return GeneratedSentence(
         german: '$capTimeDe $verbDe $subjLowerDe $objDe.',
         english: '$capTimeEn, $subjEn $verbEn $objEn.',
+        ruleTitle: 'V2 Inversion (Time First)',
+        structure: 'Time (Pos. 1) + Verb (Pos. 2) + Subject + Object/Details',
+        explanation:
+            'In German main clauses, the conjugated verb MUST stay in Position 2. Because the time expression "$capTimeDe" takes Position 1, the verb "$verbDe" comes immediately next and the subject "$subjLowerDe" moves right after the verb.',
       );
     }
 
     return GeneratedSentence(
       german: '${subj.de} $verbDe ${time.de} $objDe.',
       english: '${subj.en} $verbEn $objEn ${time.en}.',
+      ruleTitle: 'Standard V2 Main Clause (Time Before Object)',
+      structure: 'Subject (Pos. 1) + Verb (Pos. 2) + Time + Object/Details',
+      explanation:
+          'Standard German main-clause order: "${subj.de}" is the subject in Position 1, "$verbDe" is conjugated to match it in Position 2, and the time expression ("${time.de}") sits before the object ("$objDe").',
+    );
+  }
+
+  /// Provides a clear grammar rule and word-order breakdown for curated deck
+  /// sentences that were not produced by [generate].
+  static SentenceBreakdown explainSentence(String german) {
+    final trimmed = german.trim();
+    final lower = trimmed.toLowerCase();
+    final words = trimmed
+        .replaceAll(RegExp(r'[.?!,;:]'), '')
+        .split(RegExp(r'\s+'))
+        .where((w) => w.isNotEmpty)
+        .toList();
+    final first = words.isNotEmpty ? words.first.toLowerCase() : '';
+
+    if (trimmed.endsWith('?')) {
+      const wWords = {
+        'wer', 'was', 'wo', 'woher', 'wohin', 'wann', 'wie', 'warum', 'welche',
+        'welcher', 'welches', 'wessen', 'wen', 'wem', 'wieviel',
+      };
+      if (wWords.contains(first)) {
+        final v = words.length > 1 ? words[1] : 'the verb';
+        return SentenceBreakdown(
+          ruleTitle: 'W-Frage (W-Question Word Order)',
+          structure: 'W-Word (Pos. 1) + Conjugated Verb (Pos. 2) + Subject + Rest?',
+          explanation:
+              'W-questions begin with the question word ("${words.first}"), followed immediately by the conjugated verb ("$v") in Position 2, then the subject and remaining details.',
+        );
+      }
+      return SentenceBreakdown(
+        ruleTitle: 'Ja/Nein-Frage (Yes/No Question)',
+        structure: 'Conjugated Verb (Pos. 1) + Subject + Details?',
+        explanation:
+            'German Yes/No questions place the conjugated verb ("${words.isNotEmpty ? words.first : ''}") directly in Position 1, followed immediately by the subject.',
+      );
+    }
+
+    final subMatch = RegExp(
+      r',\s*(weil|dass|obwohl|wenn|bevor|nachdem|damit|während|ob)\b',
+    ).firstMatch(lower);
+    if (subMatch != null) {
+      final conj = subMatch.group(1)!;
+      return SentenceBreakdown(
+        ruleTitle: 'Nebensatz with "$conj" (Verb at End)',
+        structure: 'Main Clause, $conj + Subject + Details + Conjugated Verb (End)',
+        explanation:
+            'The subordinating conjunction "$conj" comes after a comma and pushes the conjugated verb of that clause to the very end.',
+      );
+    }
+
+    final modalMatch = RegExp(
+      r'\b(kann|kannst|können|muss|musst|müssen|will|willst|wollen|darf|darfst|dürfen|soll|sollst|sollen|möchte|möchtest|möchten|würde|würden)\b',
+    ).firstMatch(lower);
+    if (modalMatch != null && words.length >= 3) {
+      final modal = modalMatch.group(1)!;
+      return SentenceBreakdown(
+        ruleTitle: 'Modal Verb Bracket (Satzklammer)',
+        structure: 'Subject + Modal Verb (Pos. 2) + Details + Infinitive (End)',
+        explanation:
+            'The conjugated modal verb ("$modal") sits in Position 2 while the main action verb moves to the end of the sentence in its infinitive form ("${words.last}").',
+      );
+    }
+
+    if (RegExp(r'\b(habe|hast|hat|haben|bin|bist|ist|sind)\b')
+            .hasMatch(lower) &&
+        words.length >= 3 &&
+        (words.last.toLowerCase().startsWith('ge') ||
+            words.last.toLowerCase().endsWith('iert'))) {
+      return SentenceBreakdown(
+        ruleTitle: 'Perfekt Tense (Satzklammer)',
+        structure: 'Subject + haben/sein (Pos. 2) + Details + Past Participle (End)',
+        explanation:
+            'Conversational past tense (Perfekt) uses "haben" or "sein" in Position 2 and places the past participle ("${words.last}") at the very end.',
+      );
+    }
+
+    if (RegExp(r'\b(nicht|kein|keine|keinen|keinem|keiner)\b')
+        .hasMatch(lower)) {
+      return const SentenceBreakdown(
+        ruleTitle: 'V2 Main Clause with Negation',
+        structure: 'Subject (Pos. 1) + Verb (Pos. 2) + Negation / Details',
+        explanation:
+            'The conjugated verb stays in Position 2. Use "kein-" directly before nouns (declined for gender & case) and "nicht" to negate verbs, adjectives, or specific phrases.',
+      );
+    }
+
+    return SentenceBreakdown(
+      ruleTitle: 'German V2 Word Order (Main Clause)',
+      structure: 'Position 1 (Topic/Subject) + Conjugated Verb (Pos. 2) + Details',
+      explanation:
+          'In German statements, the conjugated verb always occupies Position 2${words.length > 1 ? ' ("${words[1]}")' : ''}, with time/manner/place details and objects following in natural order.',
     );
   }
 

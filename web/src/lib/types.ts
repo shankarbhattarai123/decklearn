@@ -141,5 +141,8 @@ export interface GeneratedSentence {
   english: string;
   level: CefrLevel;
   grammarHint: string;
+  ruleTitle: string;
+  structure: string;
+  explanation: string;
   blankTarget?: string;
 }

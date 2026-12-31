@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
   ArrowLeft,
+  BookOpen,
   CheckCircle2,
   Play,
   RotateCcw,
@@ -33,6 +34,9 @@ interface QuizQuestion {
   options: string[];
   correctIndex: number;
   hint?: string;
+  ruleTitle?: string;
+  structure?: string;
+  explanation?: string;
 }
 
 function shuffle<T>(arr: T[]): T[] {
@@ -104,6 +108,9 @@ function QuizInner() {
           options,
           correctIndex: options.indexOf(s.english),
           hint: s.grammarHint,
+          ruleTitle: s.ruleTitle,
+          structure: s.structure,
+          explanation: s.explanation,
         };
       });
       setQuestions(qs);
@@ -378,10 +385,27 @@ function QuizInner() {
 
           {picked !== null && (
             <div className="space-y-3 rounded-2xl border border-[var(--border)] bg-[var(--card-surface)] p-4">
-              {current.hint && (
-                <p className="text-xs font-medium text-[var(--muted)]">
-                  {current.hint}
-                </p>
+              {current.explanation ? (
+                <div className="space-y-2">
+                  <div className="flex items-center gap-2 text-xs font-extrabold text-[var(--hero-purple)]">
+                    <BookOpen size={15} />
+                    <span>{current.ruleTitle ?? "Sentence Grammar Rule"}</span>
+                  </div>
+                  {current.structure && (
+                    <div className="rounded-lg bg-[var(--canvas)] px-3 py-1.5 text-xs font-bold text-[var(--ink)]">
+                      {current.structure}
+                    </div>
+                  )}
+                  <p className="text-xs leading-relaxed text-[var(--muted)]">
+                    {current.explanation}
+                  </p>
+                </div>
+              ) : (
+                current.hint && (
+                  <p className="text-xs font-medium text-[var(--muted)]">
+                    {current.hint}
+                  </p>
+                )
               )}
               <button
                 type="button"

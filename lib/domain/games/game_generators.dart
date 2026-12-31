@@ -9,11 +9,17 @@ class SentencePuzzle {
     required this.item,
     required this.correctTokens,
     required this.shuffledTokens,
+    this.ruleTitle,
+    this.structure,
+    this.explanation,
   });
 
   final Item item;
   final List<String> correctTokens;
   final List<String> shuffledTokens;
+  final String? ruleTitle;
+  final String? structure;
+  final String? explanation;
 
   bool isSolved(List<String> selected) {
     if (selected.length != correctTokens.length) return false;
@@ -136,7 +142,7 @@ class GameGenerators {
     Random? random,
   }) {
     final rng = random ?? Random();
-    final selected = <Item>[];
+    final selected = <(Item item, SentenceBreakdown breakdown)>[];
 
     // Generate ~65% brand-new valid German sentences on the fly each round.
     if (includeDynamic) {
@@ -149,7 +155,15 @@ class GameGenerators {
         random: rng,
       );
       for (var i = 0; i < generated.length; i++) {
-        selected.add(GermanSentenceGenerator.toSyntheticItem(generated[i], i));
+        final s = generated[i];
+        selected.add((
+          GermanSentenceGenerator.toSyntheticItem(s, i),
+          SentenceBreakdown(
+            ruleTitle: s.ruleTitle,
+            structure: s.structure,
+            explanation: s.explanation,
+          ),
+        ));
       }
     }
 
@@ -157,16 +171,20 @@ class GameGenerators {
     final primary = poolItems.where(isSentenceItem).toList()..shuffle(rng);
     for (final item in primary) {
       if (selected.length >= count) break;
-      selected.add(item);
+      selected.add((item, GermanSentenceGenerator.explainSentence(item.front)));
     }
 
     if (selected.length < count) {
-      final usedIds = selected.map((i) => i.id).toSet();
+      final usedIds = selected.map((e) => e.$1.id).toSet();
       final fallback = allDeckItems
           .where((i) => !usedIds.contains(i.id) && isSentenceItem(i))
           .toList()
         ..shuffle(rng);
-      selected.addAll(fallback.take(count - selected.length));
+      for (final item in fallback.take(count - selected.length)) {
+        selected.add(
+          (item, GermanSentenceGenerator.explainSentence(item.front)),
+        );
+      }
     }
 
     // If still short (e.g. vocab-only topic), top up with more generated sentences.
@@ -178,16 +196,22 @@ class GameGenerators {
         random: rng,
       );
       for (var i = 0; i < extra.length; i++) {
-        selected.add(
-          GermanSentenceGenerator.toSyntheticItem(extra[i], 1000 + i),
-        );
+        final s = extra[i];
+        selected.add((
+          GermanSentenceGenerator.toSyntheticItem(s, 1000 + i),
+          SentenceBreakdown(
+            ruleTitle: s.ruleTitle,
+            structure: s.structure,
+            explanation: s.explanation,
+          ),
+        ));
       }
     }
 
     selected.shuffle(rng);
 
     final puzzles = <SentencePuzzle>[];
-    for (final item in selected.take(count)) {
+    for (final (item, breakdown) in selected.take(count)) {
       final tokens = tokenizeSentence(item.front);
       if (tokens.length < 2) continue;
       final shuffled = List<String>.of(tokens);
@@ -204,6 +228,9 @@ class GameGenerators {
           item: item,
           correctTokens: tokens,
           shuffledTokens: shuffled,
+          ruleTitle: breakdown.ruleTitle,
+          structure: breakdown.structure,
+          explanation: breakdown.explanation,
         ),
       );
     }

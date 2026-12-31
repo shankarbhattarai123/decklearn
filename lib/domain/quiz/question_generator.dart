@@ -37,6 +37,9 @@ class QuizQuestion {
     required this.correctAnswer,
     required this.options,
     required this.isTyping,
+    this.ruleTitle,
+    this.structure,
+    this.explanation,
   });
 
   final Item item;
@@ -49,6 +52,9 @@ class QuizQuestion {
   final String correctAnswer;
   final List<String> options;
   final bool isTyping;
+  final String? ruleTitle;
+  final String? structure;
+  final String? explanation;
 }
 
 class QuestionGenerator {
@@ -190,6 +196,9 @@ class QuestionGenerator {
           correctAnswer: sentence.english,
           options: options,
           isTyping: false,
+          ruleTitle: sentence.ruleTitle,
+          structure: sentence.structure,
+          explanation: sentence.explanation,
         ),
       );
     }

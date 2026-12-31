@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
   ArrowLeft,
+  BookOpen,
   CheckCircle2,
   Ear,
   Layers,
@@ -309,9 +310,24 @@ function GamesInner() {
             </div>
           )}
           {sentenceStatus === "err" && (
-            <p className="rounded-2xl bg-rose-500/15 p-4 text-xs font-bold text-rose-700 dark:text-rose-300">
-              Not quite! Correct: {sentence.german}
-            </p>
+            <div className="flex items-center justify-between rounded-2xl bg-rose-500/15 p-4 text-xs font-bold text-rose-700 dark:text-rose-300">
+              <span>Not quite! Correct: {sentence.german}</span>
+              <AudioButton text={sentence.german} size="sm" />
+            </div>
+          )}
+          {sentenceStatus !== "idle" && (
+            <div className="space-y-2.5 rounded-2xl border border-[var(--border)] bg-[var(--card-surface)] p-4">
+              <div className="flex items-center gap-2 text-xs font-extrabold text-[var(--hero-purple)]">
+                <BookOpen size={15} />
+                <span>{sentence.ruleTitle}</span>
+              </div>
+              <div className="rounded-lg bg-[var(--canvas)] px-3 py-1.5 text-xs font-bold text-[var(--ink)]">
+                {sentence.structure}
+              </div>
+              <p className="text-xs leading-relaxed text-[var(--muted)]">
+                {sentence.explanation}
+              </p>
+            </div>
           )}
 
           <div className="flex gap-2">
