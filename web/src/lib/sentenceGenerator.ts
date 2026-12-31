@@ -194,6 +194,32 @@ export function generateDynamicSentence(level: CefrLevel): GeneratedSentence {
       ? `"${nomArt} ${noun.de}" (${genderLabel}) changes to "${art} ${noun.de}" in Akkusativ.`
       : `"${nomArt} ${noun.de}" (${genderLabel}) stays "${art} ${noun.de}" in Akkusativ.`;
 
+  const otherSubj = pick(SUBJECTS.filter((s) => s.en !== subj.en));
+  const otherVerb = pick(verbs.filter((v) => v.enBase !== verb.enBase));
+  const otherTime = pick(TIMES.filter((t) => t.en !== time.en));
+  const otherPlace = pick(PLACES.filter((p) => p.en !== place.en));
+  const otherNoun = pick(nouns.filter((n) => n.en !== noun.en));
+  const altEnArt = useDef
+    ? /^[aeiou]/i.test(noun.en)
+      ? "an"
+      : "a"
+    : "the";
+  const otherNounEnArt = useDef
+    ? "the"
+    : /^[aeiou]/i.test(otherNoun.en)
+      ? "an"
+      : "a";
+  const pastOf = (base: string) =>
+    base === "buy"
+      ? "bought"
+      : base === "find"
+        ? "found"
+        : base === "take"
+          ? "took"
+          : base === "look for"
+            ? "looked for"
+            : `${base}ed`;
+
   const pattern = Math.floor(Math.random() * (rank >= 3 ? 4 : rank >= 2 ? 3 : 2));
 
   if (pattern === 0) {
@@ -207,6 +233,14 @@ export function generateDynamicSentence(level: CefrLevel): GeneratedSentence {
       ruleTitle: "V2 Word Order + Akkusativ Direct Object",
       structure: "Subject (Pos. 1) + Verb (Pos. 2) + Time + Akkusativ Object",
       explanation: `Standard German main-clause order puts the conjugated verb "${vForm}" in Position 2 (matching "${subj.de}"). Time ("${time.de}") sits before the direct object. Because "${art} ${noun.de}" is the direct object (Akkusativ), ${akkNote}`,
+      distractors: [
+        `${subj.en} ${enVerb(subj, verb)} ${altEnArt} ${noun.en} ${time.en}.`,
+        `${subj.en} ${enVerb(subj, verb)} ${enArt} ${noun.en} ${otherTime.en}.`,
+        `${subj.en} ${enVerb(subj, otherVerb)} ${enArt} ${noun.en} ${time.en}.`,
+        `${otherSubj.en} ${enVerb(otherSubj, verb)} ${enArt} ${noun.en} ${time.en}.`,
+        `${subj.en} ${pastOf(verb.enBase)} ${enArt} ${noun.en} ${time.en}.`,
+        `${subj.en} ${enVerb(subj, verb)} ${otherNounEnArt} ${otherNoun.en} ${time.en}.`,
+      ],
       blankTarget: art,
     };
   }
@@ -222,15 +256,26 @@ export function generateDynamicSentence(level: CefrLevel): GeneratedSentence {
       subj.de === "Wir"
         ? subj.de.toLowerCase()
         : subj.de.charAt(0).toLowerCase() + subj.de.slice(1);
+    const subjEnLow = subj.en === "I" ? "I" : subj.en.toLowerCase();
+    const otherSubjEnLow =
+      otherSubj.en === "I" ? "I" : otherSubj.en.toLowerCase();
     return {
       german: `${cap(time.de)} ${vForm} ${lowerSubj} ${art} ${noun.de} ${place.de}.`,
-      english: `${cap(time.en)}, ${subj.en.toLowerCase()} ${enVerb(subj, verb)} ${enArt} ${noun.en} ${place.en}.`,
+      english: `${cap(time.en)}, ${subjEnLow} ${enVerb(subj, verb)} ${enArt} ${noun.en} ${place.en}.`,
       level,
       grammarHint: "V2 Inversion (verb stays in position 2)",
       ruleTitle: "V2 Inversion (Time First · Verb in Position 2)",
       structure:
         "Time (Pos. 1) + Verb (Pos. 2) + Subject + Akkusativ Object + Place",
       explanation: `In German main clauses, the conjugated verb MUST stay in Position 2. Because "${cap(time.de)}" takes Position 1, "${vForm}" comes immediately next and "${lowerSubj}" moves right after the verb. ${akkNote}`,
+      distractors: [
+        `${cap(otherTime.en)}, ${subjEnLow} ${enVerb(subj, verb)} ${enArt} ${noun.en} ${place.en}.`,
+        `${cap(time.en)}, ${subjEnLow} ${enVerb(subj, verb)} ${enArt} ${noun.en} ${otherPlace.en}.`,
+        `${cap(time.en)}, ${subjEnLow} ${enVerb(subj, otherVerb)} ${enArt} ${noun.en} ${place.en}.`,
+        `${cap(time.en)}, ${otherSubjEnLow} ${enVerb(otherSubj, verb)} ${enArt} ${noun.en} ${place.en}.`,
+        `${cap(time.en)}, ${subjEnLow} ${enVerb(subj, verb)} ${altEnArt} ${noun.en} ${place.en}.`,
+        `${cap(time.en)}, ${subjEnLow} ${pastOf(verb.enBase)} ${enArt} ${noun.en} ${place.en}.`,
+      ],
       blankTarget: vForm,
     };
   }
@@ -238,15 +283,25 @@ export function generateDynamicSentence(level: CefrLevel): GeneratedSentence {
   if (pattern === 2) {
     // Perfekt (A2+)
     const aux = HABEN[subj.person];
+    const pastEn = pastOf(verb.enBase);
+    const otherPastEn = pastOf(otherVerb.enBase);
     return {
       german: `${subj.de} ${aux} ${place.de} ${art} ${noun.de} ${verb.participle}.`,
-      english: `${subj.en} ${verb.enBase === "buy" ? "bought" : verb.enBase === "find" ? "found" : verb.enBase === "take" ? "took" : `${verb.enBase}ed`} ${enArt} ${noun.en} ${place.en}.`,
+      english: `${subj.en} ${pastEn} ${enArt} ${noun.en} ${place.en}.`,
       level,
       grammarHint: `Perfekt (${aux} ... ${verb.participle})`,
       ruleTitle: "Perfekt Past Tense (Sentence Bracket / Satzklammer)",
       structure:
         "Subject (Pos. 1) + haben (Pos. 2) + Place + Akkusativ Object + Past Participle (End)",
       explanation: `German conversational past tense (Perfekt) forms a sentence bracket: the conjugated auxiliary "${aux}" (matching "${subj.de}") stays in Position 2, while the past participle "${verb.participle}" moves to the very end. ${akkNote}`,
+      distractors: [
+        `${subj.en} ${enVerb(subj, verb)} ${enArt} ${noun.en} ${place.en}.`,
+        `${subj.en} ${pastEn} ${enArt} ${noun.en} ${otherPlace.en}.`,
+        `${subj.en} ${otherPastEn} ${enArt} ${noun.en} ${place.en}.`,
+        `${otherSubj.en} ${pastEn} ${enArt} ${noun.en} ${place.en}.`,
+        `${subj.en} ${pastEn} ${altEnArt} ${noun.en} ${place.en}.`,
+        `${subj.en} ${pastEn} ${otherNounEnArt} ${otherNoun.en} ${place.en}.`,
+      ],
       blankTarget: verb.participle,
     };
   }
@@ -254,15 +309,26 @@ export function generateDynamicSentence(level: CefrLevel): GeneratedSentence {
   // Weil subordinate clause (B1+)
   const vForm = verb.forms[subj.person];
   const lowerSubj = subj.de.charAt(0).toLowerCase() + subj.de.slice(1);
+  const subjEnLow = subj.en === "I" ? "I" : subj.en.toLowerCase();
+  const otherSubjEnLow =
+    otherSubj.en === "I" ? "I" : otherSubj.en.toLowerCase();
   return {
     german: `Es ist wichtig, weil ${lowerSubj} ${time.de} ${art} ${noun.de} ${vForm}.`,
-    english: `It is important because ${subj.en.toLowerCase()} ${enVerb(subj, verb)} ${enArt} ${noun.en} ${time.en}.`,
+    english: `It is important because ${subjEnLow} ${enVerb(subj, verb)} ${enArt} ${noun.en} ${time.en}.`,
     level,
     grammarHint: `Nebensatz with "weil" (conjugated verb "${vForm}" at end)`,
     ruleTitle: 'Subordinate Clause with "weil" (Verb at End)',
     structure:
       "Main Clause, weil + Subject + Time + Akkusativ Object + Conjugated Verb (End)",
     explanation: `The subordinating conjunction "weil" (because) follows a comma and sends the conjugated verb "${vForm}" to the very end of the clause. Inside the clause, ${akkNote}`,
+    distractors: [
+      `It is important although ${subjEnLow} ${enVerb(subj, verb)} ${enArt} ${noun.en} ${time.en}.`,
+      `It is important because ${subjEnLow} ${enVerb(subj, verb)} ${enArt} ${noun.en} ${otherTime.en}.`,
+      `It is important because ${subjEnLow} ${enVerb(subj, otherVerb)} ${enArt} ${noun.en} ${time.en}.`,
+      `It is important because ${otherSubjEnLow} ${enVerb(otherSubj, verb)} ${enArt} ${noun.en} ${time.en}.`,
+      `It is important because ${subjEnLow} ${enVerb(subj, verb)} ${altEnArt} ${noun.en} ${time.en}.`,
+      `It is important because ${subjEnLow} ${pastOf(verb.enBase)} ${enArt} ${noun.en} ${time.en}.`,
+    ],
     blankTarget: vForm,
   };
 }

@@ -179,13 +179,29 @@ class QuestionGenerator {
       final sentence = generated[i];
       final distractors = <String>[];
       final seen = <String>{sentence.english.toLowerCase()};
-      final pool = List<String>.of(allEnglish)..shuffle(random);
-      for (final en in pool) {
+
+      // Prioritize minimal-pair confusable distractors first so learners
+      // must actually check subject, verb, tense, time, and articles.
+      final minimalPairs = List<String>.of(sentence.distractors)
+        ..shuffle(random);
+      for (final en in minimalPairs) {
         if (distractors.length >= _targetDistractors) break;
         if (seen.add(en.toLowerCase())) {
           distractors.add(en);
         }
       }
+
+      // Fall back to other generated sentences only if fewer than 5 exist.
+      if (distractors.length < _targetDistractors) {
+        final pool = List<String>.of(allEnglish)..shuffle(random);
+        for (final en in pool) {
+          if (distractors.length >= _targetDistractors) break;
+          if (seen.add(en.toLowerCase())) {
+            distractors.add(en);
+          }
+        }
+      }
+
       final options = <String>[sentence.english, ...distractors]
         ..shuffle(random);
       questions.add(
@@ -449,18 +465,63 @@ class QuestionGenerator {
     final copy = List<Item>.of(tier);
     // Shuffle first so ties are broken deterministically by seeded Random.
     copy.shuffle(random);
-    copy.sort((a, b) {
-      final aSameArticle =
-          target.article != null && a.article == target.article ? 0 : 1;
-      final bSameArticle =
-          target.article != null && b.article == target.article ? 0 : 1;
-      if (aSameArticle != bSameArticle) {
-        return aSameArticle.compareTo(bSameArticle);
+
+    final targetHasArticle =
+        target.article != null && target.article!.trim().isNotEmpty;
+    final targetWords = target.front.trim().split(RegExp(r'\s+')).length;
+    final targetBackWords = target.back.trim().split(RegExp(r'\s+')).length;
+    final targetFrontLower = target.front.trim().toLowerCase();
+    final targetBackLower = target.back.trim().toLowerCase();
+
+    int score(Item cand) {
+      var s = 0;
+      final candHasArticle =
+          cand.article != null && cand.article!.trim().isNotEmpty;
+      // Same grammatical shape (noun with article vs. verb/phrase)
+      if (candHasArticle == targetHasArticle) s += 24;
+      // Same German gender (der / die / das)
+      if (targetHasArticle &&
+          cand.article?.trim().toLowerCase() ==
+              target.article?.trim().toLowerCase()) {
+        s += 18;
       }
-      final aLenDiff = (a.front.length - target.front.length).abs();
-      final bLenDiff = (b.front.length - target.front.length).abs();
-      return aLenDiff.compareTo(bLenDiff);
-    });
+      // Similar word count on German & English sides (avoid mixing words with sentences)
+      final candWords = cand.front.trim().split(RegExp(r'\s+')).length;
+      final candBackWords = cand.back.trim().split(RegExp(r'\s+')).length;
+      if ((candWords - targetWords).abs() == 0) {
+        s += 16;
+      } else if ((candWords - targetWords).abs() == 1) {
+        s += 8;
+      }
+      if ((candBackWords - targetBackWords).abs() == 0) {
+        s += 10;
+      }
+      // Confusable lookalike bonus (shared first letter / 2-letter prefix)
+      final cf = cand.front.trim().toLowerCase();
+      final cb = cand.back.trim().toLowerCase();
+      if (cf.isNotEmpty &&
+          targetFrontLower.isNotEmpty &&
+          cf[0] == targetFrontLower[0]) {
+        s += 10;
+        if (cf.length >= 2 &&
+            targetFrontLower.length >= 2 &&
+            cf.substring(0, 2) == targetFrontLower.substring(0, 2)) {
+          s += 8;
+        }
+      }
+      if (cb.isNotEmpty &&
+          targetBackLower.isNotEmpty &&
+          cb[0] == targetBackLower[0]) {
+        s += 6;
+      }
+      // Penalize large length differences
+      final lenDiff = (cand.front.length - target.front.length).abs() +
+          (cand.back.length - target.back.length).abs();
+      s -= lenDiff;
+      return s;
+    }
+
+    copy.sort((a, b) => score(b).compareTo(score(a)));
     return copy;
   }
 }

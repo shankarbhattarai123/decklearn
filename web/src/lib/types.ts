@@ -144,5 +144,6 @@ export interface GeneratedSentence {
   ruleTitle: string;
   structure: string;
   explanation: string;
+  distractors: string[];
   blankTarget?: string;
 }

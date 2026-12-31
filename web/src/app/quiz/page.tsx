@@ -48,6 +48,85 @@ function shuffle<T>(arr: T[]): T[] {
   return copy;
 }
 
+/**
+ * Picks up to 5 highly relatable, confusable distractors for a vocab item:
+ * prioritizes same subcategory -> same topic -> same grammatical shape/gender ->
+ * shared prefix/lookalikes -> closest length, so learners must truly know the answer.
+ */
+function pickConfusableVocabDistractors(
+  target: VocabItem,
+  allItems: VocabItem[],
+  isDeEn: boolean,
+): string[] {
+  const valueOf = (it: VocabItem) =>
+    (isDeEn ? it.back : formatFrontWithArticle(it)).trim();
+  const targetVal = valueOf(target);
+  const targetValLow = targetVal.toLowerCase();
+  const targetBackLow = target.back.trim().toLowerCase();
+  const targetArt = (target.article ?? "").trim().toLowerCase();
+  const targetHasArt = targetArt.length > 0;
+  const targetFrontLow = target.front.trim().toLowerCase();
+  const targetWords = target.front.trim().split(/\s+/).length;
+  const targetBackWords = target.back.trim().split(/\s+/).length;
+
+  const scored = shuffle(allItems)
+    .filter(
+      (cand) =>
+        cand.id !== target.id &&
+        cand.back.trim().toLowerCase() !== targetBackLow &&
+        valueOf(cand).toLowerCase() !== targetValLow,
+    )
+    .map((cand) => {
+      let score = 0;
+      if (
+        cand.topicIndex === target.topicIndex &&
+        cand.sectionTitle === target.sectionTitle
+      ) {
+        score += 70;
+      } else if (cand.topicIndex === target.topicIndex) {
+        score += 40;
+      }
+      const candArt = (cand.article ?? "").trim().toLowerCase();
+      const candHasArt = candArt.length > 0;
+      if (candHasArt === targetHasArt) score += 22;
+      if (targetHasArt && candArt === targetArt) score += 16;
+
+      const candWords = cand.front.trim().split(/\s+/).length;
+      const candBackWords = cand.back.trim().split(/\s+/).length;
+      if (candWords === targetWords) score += 14;
+      else if (Math.abs(candWords - targetWords) === 1) score += 7;
+      if (candBackWords === targetBackWords) score += 10;
+
+      const cf = cand.front.trim().toLowerCase();
+      const cb = cand.back.trim().toLowerCase();
+      if (cf[0] && targetFrontLow[0] && cf[0] === targetFrontLow[0]) {
+        score += 10;
+        if (cf.slice(0, 2) === targetFrontLow.slice(0, 2)) score += 8;
+      }
+      if (cb[0] && targetBackLow[0] && cb[0] === targetBackLow[0]) {
+        score += 6;
+      }
+
+      score -=
+        Math.abs(cand.front.length - target.front.length) +
+        Math.abs(cand.back.length - target.back.length);
+
+      return { val: valueOf(cand), score };
+    })
+    .sort((a, b) => b.score - a.score);
+
+  const seen = new Set<string>([targetValLow]);
+  const picked: string[] = [];
+  for (const entry of scored) {
+    if (picked.length >= 5) break;
+    const key = entry.val.toLowerCase();
+    if (!entry.val || seen.has(key)) continue;
+    seen.add(key);
+    picked.push(entry.val);
+  }
+  return picked;
+}
+
 function QuizInner() {
   const searchParams = useSearchParams();
   const initialTopic = searchParams.get("topic");
@@ -96,11 +175,28 @@ function QuizInner() {
 
     if (mode === "live_sentences") {
       const count = length === "all" ? 20 : length;
-      const sentences = generateUniqueSentences(state.level, count + 10);
+      const sentences = generateUniqueSentences(state.level, count + 6);
       const qs: QuizQuestion[] = sentences.slice(0, count).map((s, idx) => {
-        const distractors = shuffle(
-          sentences.filter((_, i) => i !== idx).map((x) => x.english),
-        ).slice(0, 5);
+        const seen = new Set<string>([s.english.toLowerCase()]);
+        const distractors: string[] = [];
+        for (const d of shuffle(s.distractors)) {
+          if (distractors.length >= 5) break;
+          if (!seen.has(d.toLowerCase())) {
+            seen.add(d.toLowerCase());
+            distractors.push(d);
+          }
+        }
+        if (distractors.length < 5) {
+          for (const fallback of shuffle(
+            sentences.filter((_, i) => i !== idx).map((x) => x.english),
+          )) {
+            if (distractors.length >= 5) break;
+            if (!seen.has(fallback.toLowerCase())) {
+              seen.add(fallback.toLowerCase());
+              distractors.push(fallback);
+            }
+          }
+        }
         const options = shuffle([s.english, ...distractors]);
         return {
           prompt: s.german,
@@ -138,13 +234,11 @@ function QuizInner() {
       const qs: QuizQuestion[] = chosen.map((it) => {
         const isDeEn = mode === "de_en";
         const correct = isDeEn ? it.back : formatFrontWithArticle(it);
-        const distractors = shuffle(
-          allItems
-            .filter((x) => x.id !== it.id)
-            .map((x) => (isDeEn ? x.back : formatFrontWithArticle(x)))
-            .filter((val) => val !== correct),
+        const uniqueDistractors = pickConfusableVocabDistractors(
+          it,
+          allItems,
+          isDeEn,
         );
-        const uniqueDistractors = Array.from(new Set(distractors)).slice(0, 5);
         const options = shuffle([correct, ...uniqueDistractors]);
         return {
           prompt: isDeEn ? formatFrontWithArticle(it) : it.back,

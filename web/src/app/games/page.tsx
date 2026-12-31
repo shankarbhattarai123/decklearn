@@ -127,18 +127,53 @@ function GamesInner() {
   }
 
   function startListenPick() {
-    const chosen = shuffle(items).slice(0, 6);
-    const target = chosen[0] ?? null;
+    if (items.length === 0) return;
+    const target = items[Math.floor(Math.random() * items.length)];
+    const targetArt = (target.article ?? "").trim().toLowerCase();
+    const targetFrontLow = target.front.trim().toLowerCase();
+    const targetWords = target.front.trim().split(/\s+/).length;
+
+    const distractors = shuffle(items)
+      .filter(
+        (c) =>
+          c.id !== target.id &&
+          c.front.trim().toLowerCase() !== targetFrontLow &&
+          c.back.trim().toLowerCase() !== target.back.trim().toLowerCase(),
+      )
+      .map((c) => {
+        let score = 0;
+        if (
+          c.topicIndex === target.topicIndex &&
+          c.sectionTitle === target.sectionTitle
+        ) {
+          score += 70;
+        } else if (c.topicIndex === target.topicIndex) {
+          score += 40;
+        }
+        const cArt = (c.article ?? "").trim().toLowerCase();
+        if ((cArt.length > 0) === (targetArt.length > 0)) score += 20;
+        if (targetArt && cArt === targetArt) score += 16;
+        if (c.front.trim().split(/\s+/).length === targetWords) score += 14;
+        const cf = c.front.trim().toLowerCase();
+        if (cf[0] && cf[0] === targetFrontLow[0]) {
+          score += 12;
+          if (cf.slice(0, 2) === targetFrontLow.slice(0, 2)) score += 10;
+        }
+        score -= Math.abs(c.front.length - target.front.length);
+        return { item: c, score };
+      })
+      .sort((a, b) => b.score - a.score)
+      .slice(0, 5)
+      .map((x) => x.item);
+
     setListenTarget(target);
-    setListenOptions(shuffle(chosen));
+    setListenOptions(shuffle([target, ...distractors]));
     setListenPicked(null);
     setActiveGame("listen");
-    if (target) {
-      void speakGerman(formatFrontWithArticle(target), {
-        level: state.level,
-        rate: state.voiceSpeed,
-      });
-    }
+    void speakGerman(formatFrontWithArticle(target), {
+      level: state.level,
+      rate: state.voiceSpeed,
+    });
   }
 
   if (loading) return <CardListShimmer count={4} />;
